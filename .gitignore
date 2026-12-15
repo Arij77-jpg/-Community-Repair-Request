@@ -1,0 +1,31 @@
+# Build output
+target/
+*.war
+*.class
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+nbproject/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local databases and logs
+*.db
+*.mv.db
+*.trace.db
+*.log
+
+# Credentials and local config
+.env
+*.env
+*.local.properties
+
+# Personal notes (not part of the submission)
+EXPLICATION_PART1_TOUNSI.md
