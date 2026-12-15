@@ -1,0 +1,37 @@
+<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Community Repair Requests</title>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css">
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="${pageContext.request.contextPath}/">Community Repair</a>
+    <nav>
+        <c:choose>
+            <c:when test="${currentUser.loggedIn}">
+                <a href="${pageContext.request.contextPath}/app/dashboard">Dashboard</a>
+                <c:if test="${currentUser.admin}">
+                    <a href="${pageContext.request.contextPath}/app/admin/categories">Categories</a>
+                </c:if>
+                <span class="who"><c:out value="${currentUser.fullName}"/> (<c:out value="${currentUser.role}"/>)</span>
+                <form class="inline" method="post" action="${pageContext.request.contextPath}/logout">
+                    <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}">
+                    <button type="submit" class="link">Log out</button>
+                </form>
+            </c:when>
+            <c:otherwise>
+                <a href="${pageContext.request.contextPath}/login">Staff login</a>
+            </c:otherwise>
+        </c:choose>
+    </nav>
+</header>
+<main class="container">
+<c:if test="${not empty flash}">
+    <p class="flash"><c:out value="${flash}"/></p>
+</c:if>
