@@ -18,7 +18,11 @@
         </c:when>
         <c:when test="${status == 404}">
             <h1>Page not found</h1>
-            <p>This page does not exist.</p>
+            <p>
+                <c:out value="${empty requestScope['jakarta.servlet.error.message']
+                        ? 'This page does not exist.'
+                        : requestScope['jakarta.servlet.error.message']}"/>
+            </p>
         </c:when>
         <c:when test="${status == 405}">
             <h1>Not allowed</h1>

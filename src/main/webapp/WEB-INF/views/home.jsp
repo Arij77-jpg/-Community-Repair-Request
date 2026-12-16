@@ -4,7 +4,12 @@
 <p class="lead">
     Broken street lamp, leaking pipe, pothole? Tell the association, get a ticket code, and follow the repair.
 </p>
-<p class="muted">The report form and ticket tracking arrive in the next step of the project.</p>
+
+<div class="actions">
+    <a class="button" href="${pageContext.request.contextPath}/report">Report a problem</a>
+    <a class="button secondary" href="${pageContext.request.contextPath}/track">Follow my request</a>
+    <a class="button secondary" href="${pageContext.request.contextPath}/issues">See all issues</a>
+</div>
 
 <h2>What we repair</h2>
 <c:choose>

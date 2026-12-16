@@ -1,32 +1,39 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Community Repair Requests</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css">
+    <link rel="stylesheet" href="${ctx}/css/app.css">
 </head>
 <body>
 <header class="topbar">
-    <a class="brand" href="${pageContext.request.contextPath}/">Community Repair</a>
+    <a class="brand" href="${ctx}/">Community Repair</a>
     <nav>
+        <a href="${ctx}/report">Report</a>
+        <a href="${ctx}/track">Track</a>
+        <a href="${ctx}/issues">Public list</a>
         <c:choose>
             <c:when test="${currentUser.loggedIn}">
-                <a href="${pageContext.request.contextPath}/app/dashboard">Dashboard</a>
+                <span class="separator"></span>
+                <a href="${ctx}/app/dashboard">Dashboard</a>
+                <a href="${ctx}/app/issues">Issues</a>
+                <a href="${ctx}/app/issues?mine=1">My issues</a>
                 <c:if test="${currentUser.admin}">
-                    <a href="${pageContext.request.contextPath}/app/admin/categories">Categories</a>
+                    <a href="${ctx}/app/admin/categories">Categories</a>
                 </c:if>
                 <span class="who"><c:out value="${currentUser.fullName}"/> (<c:out value="${currentUser.role}"/>)</span>
-                <form class="inline" method="post" action="${pageContext.request.contextPath}/logout">
+                <form class="inline" method="post" action="${ctx}/logout">
                     <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}">
                     <button type="submit" class="link">Log out</button>
                 </form>
             </c:when>
             <c:otherwise>
-                <a href="${pageContext.request.contextPath}/login">Staff login</a>
+                <a href="${ctx}/login">Staff login</a>
             </c:otherwise>
         </c:choose>
     </nav>
@@ -34,4 +41,7 @@
 <main class="container">
 <c:if test="${not empty flash}">
     <p class="flash"><c:out value="${flash}"/></p>
+</c:if>
+<c:if test="${not empty flashError}">
+    <p class="error-box"><c:out value="${flashError}"/></p>
 </c:if>
