@@ -3,30 +3,86 @@
 A shared issue tracker for a neighbourhood association. Residents report repair problems (a leaking pipe,
 a broken street lamp) through a public form and follow them with a ticket code, without an account.
 Technicians log in, claim an issue and move it through its status flow. An administrator manages
-categories, technician accounts and assignments. The hard part is claiming: when two technicians claim
-the same issue at the same moment, exactly one must win (see [docs/design-note.md](docs/design-note.md)).
+categories and assignments. The hard part is claiming: when two technicians claim the same issue at the
+same moment, exactly one must win (see [docs/design-note.md](docs/design-note.md) and the section below).
 
-> **Status: walking skeleton (step 2 of the working order).** Login, logout, roles, and categories work end
-> to end (web and JSON). Issues, claiming, tracking and the full API come in the next step.
+> **Status: core flows done (step 3 of the working order).** Reporting, tracking by code, the public list,
+> the staff list, claiming (concurrency-safe), status changes, comments, admin assign / release and
+> category management all work in the web interface. The issue REST API and `docs/api.md` are step 4.
 
 ## Roles
 
-| Role | Can do (today) | Will also do |
-|------|----------------|--------------|
-| Resident (no account) | See the home page and the categories | Report an issue, track it by code |
-| TECHNICIAN | Log in, see the dashboard | Claim issues, update their status, comment |
-| ADMIN | Everything above, list and create categories | Assign issues, manage technicians |
+| Role | Can do |
+|------|--------|
+| Resident (no account) | Report an issue and get a ticket code; follow it by code (status, history, public comments); browse the public list. |
+| TECHNICIAN | See all issues with filters; claim an open issue; move *their* issues `CLAIMED -> IN_PROGRESS -> RESOLVED -> CLOSED`; comment on their issues (public or internal); "my issues". |
+| ADMIN | Everything a technician can do on every issue, plus: reject an open issue, assign / reassign an issue to a technician, release a held issue back to OPEN, manage categories. |
+
+## Pages
+
+| Path | Who | What |
+|------|-----|------|
+| `/` | everybody | Home page |
+| `/report` | everybody | Report form; ends on the tracking page with the ticket code |
+| `/track?code=CR-XXXX-XXXX` | everybody | Tracking: status, history, public comments. No reporter data, no staff names, no internal comments |
+| `/issues` | everybody | Public list, filtered by status and category, most urgent then oldest first |
+| `/login`, `/logout` | staff | Session login (POST), logout (POST) |
+| `/app/dashboard` | staff | Number of issues per status |
+| `/app/issues` (`?mine=1`) | staff | Staff list with a Claim button on every open issue |
+| `/app/issues/detail?id=` | staff | Detail, reporter contact, full history, comments, and the actions the user may use |
+| `/app/admin/categories` | admin | List and create categories |
 
 ## Default test accounts (development only)
 
-Created by `DataSeeder` when the database has no users. These are test credentials: disable them in
-production with `REPAIR_SEED_DEMO_DATA=false`.
+Created by `DataSeeder` when the database has no users, together with 5 categories and 4 demo issues.
+These are test credentials: disable them in production with `REPAIR_SEED_DEMO_DATA=false`.
 
 | Username | Password | Role |
 |----------|----------|------|
 | `admin` | `admin-test-pass` | ADMIN |
 | `tech1` | `tech1-test-pass` | TECHNICIAN |
 | `tech2` | `tech2-test-pass` | TECHNICIAN |
+
+## The hard part: claiming
+
+Two technicians open the same unclaimed issue and both press "claim". Exactly one may win.
+
+**Chosen approach: a conditional update** (`IssueRepository#claim`, called from the `@Transactional`
+`IssueService#claim`):
+
+```sql
+UPDATE Issue i
+   SET i.claimedBy = :me, i.status = :claimed, i.claimedAt = :now, i.updatedAt = :now, i.version = i.version + 1
+ WHERE i.id = :id AND i.claimedBy IS NULL AND i.status = :open
+```
+
+- `executeUpdate()` returns **1**: this request won. The service writes the `OPEN -> CLAIMED` history line.
+- It returns **0**: the service reads the issue again and throws `IssueAlreadyClaimedException` ("Too late:
+  Test Technician One has already claimed this issue"), `InvalidStatusChangeException` (the issue is no
+  longer open), or `NotFoundException`. The web page shows the message; the API will answer 409 / 404.
+
+**Why it is safe.** The database evaluates the `WHERE` and writes the row in one statement, under the row
+lock it takes for the update. The second claimant's `UPDATE` waits for the first transaction to commit, then
+sees `claimed_by` is no longer NULL and changes 0 rows. There is no moment where both see NULL.
+
+**Trade-off.** Optimistic locking with `@Version` keeps the rule in Java and is simpler to reason about, but
+the loser gets an `OptimisticLockException` and needs retry logic, and for a claim a retry can only fail
+again. The conditional update is atomic in one statement and needs no retry, but it moves the rule
+("only if nobody holds it") into the query, and a bulk JPQL update bypasses the persistence context: the
+service must not use an `Issue` loaded before the update in the same transaction (it reads it after).
+
+**Both are used, for different things.** `Issue` keeps a `@Version`. The claim increments it, so an admin
+screen that loaded the issue before the claim cannot silently overwrite it: its assign fails with "changed
+by someone else". Status changes, assign and release also send the version shown on the page and are
+refused if it is old.
+
+**Proof.** `ConcurrentClaimH2Test` runs the real service and repository on H2, one EntityManager and one
+transaction per thread, and releases the threads together with a `CountDownLatch`: 2 technicians (repeated
+10 times) and 8 technicians on one issue give exactly one winner, clean `IssueAlreadyClaimedException`s for
+the others, the winner stored as holder, and one `CLAIMED` history line. With the
+`claimedBy IS NULL AND status = :open` condition removed, the test fails ("expected: <1> but was: <2>"):
+this was checked. The same race over real HTTP on WildFly (two simultaneous `curl` claims) gives one
+"You claimed the issue" and one "Too late" message.
 
 ## Run in development (H2)
 
@@ -60,9 +116,15 @@ environment) and `hibernate.hbm2ddl.auto=validate`.
 mvn test
 ```
 
+64 tests, all passing.
+
 | Test class | What it protects |
 |------------|------------------|
-| `CategoryRepositoryH2Test` | The real JPQL queries run against H2, named parameters bind, and the unique constraint on the category name exists. |
+| `ConcurrentClaimH2Test` | **The hard part**: simultaneous claims by 2 and by 8 technicians give exactly one winner and clean failures; a claim on a claimed or rejected issue is refused; an admin's assign on a stale issue loses to a claim made in between. |
+| `IssueRepositoryH2Test` | The issue queries on H2: filters, urgency-then-age ordering, tracking-code lookup, internal comments hidden from residents, and the conditional claim (1 row, then 0, version bumped). |
+| `IssueServiceTest` | Issue rules with mocked repositories: reporting, each claim outcome, "not yours", allowed status moves, stale versions, optimistic-lock conflicts, admin-only actions, and no private data on the tracking page. |
+| `TrackingCodeGeneratorTest` | Ticket codes have the `CR-XXXX-XXXX` format, no confusable characters, and do not repeat. |
+| `CategoryRepositoryH2Test` | The category and user queries on H2, named parameters bind, and the unique constraint on the category name exists. |
 | `CategoryServiceTest` | Category rules with a mocked repository: admin only, duplicate names refused, input trimmed. |
 | `AuthServiceTest` | The login decision: right password, wrong password, unknown user, disabled account, blank input. |
 | `PasswordHasherTest` | Passwords are stored as salted BCrypt hashes with a cost of at least 10. |
@@ -74,7 +136,9 @@ mvn test
 | GET | `/api/categories` | 200, active categories as JSON |
 | GET | `/api/categories/{id}` | 200, or 404 with a JSON error body |
 
-The full contract will be in `docs/api.md`.
+The issue endpoints (`GET /api/issues`, `POST /api/issues`, `POST /api/issues/{id}/claim`,
+`PATCH /api/issues/{id}/status`, `GET /api/issues/track/{code}`) and `docs/api.md` are step 4. They will
+call the same `IssueService` methods as the web pages.
 
 ## Architecture and bean scopes
 
@@ -84,24 +148,34 @@ Servlet / JAX-RS resource  ->  @Stateless service  ->  repository (only place wi
 
 | Class | Scope | Why |
 |-------|-------|-----|
-| `CategoryService`, `AuthService` | `@Stateless` | No state between calls; container-managed transactions; `create` is marked `@Transactional`. |
+| `IssueService`, `CategoryService`, `AuthService` | `@Stateless` | No state between calls; container-managed transactions; write methods are marked `@Transactional`. All issue rules live in `IssueService`. |
 | `CurrentUser` | `@SessionScoped` | The logged-in user must survive between requests, for one browser session only. Holds plain values, not an entity. |
 | `DataSeeder` | `@Singleton @Startup` | Must run exactly once, when the application starts. |
-| `CategoryRepository`, `UserRepository`, `PasswordHasher` | `@ApplicationScoped` | Stateless and thread-safe; the injected EntityManager is a container proxy bound to the current transaction. |
+| `IssueRepository`, `CategoryRepository`, `UserRepository`, `PasswordHasher`, `TrackingCodeGenerator` | `@ApplicationScoped` | Stateless and thread-safe; the injected EntityManager is a container proxy bound to the current transaction. |
+
+Entities: `User`, `Category`, `Issue`, `StatusChange`, `Comment` (table `issue_comment`). `Issue.statusChanges`
+and `Issue.comments` are one-to-many, with `StatusChange.issue` and `Comment.issue` as the many-to-one side.
+The filtered issue list uses the Criteria API (optional filters without building a query string); every other
+query is JPQL with named parameters. Pages and the API get DTOs (`PublicIssueDto`, `StaffIssueDto`,
+`TrackingDto`...), never entities: the public DTOs have no reporter data and no internal comments.
 
 ## Security (so far)
 
 - Passwords: BCrypt, cost 12. The same answer and the same time for "unknown user" and "wrong password".
 - Login: `changeSessionId()` gives a new session id (session fixation). Logout is a POST and calls
   `session.invalidate()`.
-- `AuthFilter` guards `/app/*` (login) and `/app/admin/*` (ADMIN). `CategoryService` checks the role again,
-  so the REST path cannot bypass it.
-- `CsrfFilter`: every form carries a per-session token; a POST without the right token gets 403.
+- `AuthFilter` guards `/app/*` (login) and `/app/admin/*` (ADMIN). The services check the role again, so the
+  REST path cannot bypass it.
+- "Not yours": `IssueService` lets only the technician holding an issue (or an admin) change its status or
+  comment on it; anybody else gets 403.
+- `CsrfFilter`: every form, the public report form included, carries a per-session token; a POST without
+  the right token gets 403.
+- Ticket codes come from `SecureRandom`, not the database id, so they cannot be guessed by counting.
 - Output escaping: every user value is printed with `<c:out>` or `fn:escapeXml`.
 - Error pages for 400, 403, 404, 405, 500: no stack trace is ever shown.
 
 ## Known limitations
 
-- Only categories exist yet: issues, claiming and tracking are the next step.
-- The API has no write operation yet, and no CSRF protection for API writes yet.
-- The production datasource and `PRODUCTION_CHECKLIST.md` are not written yet.
+- The issue REST API is not written yet (step 4), and API writes have no CSRF protection yet.
+- Technician accounts are created by the seeder only; there is no account management page yet.
+- The production datasource and `PRODUCTION_CHECKLIST.md` are not written yet (step 5).
