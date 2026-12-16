@@ -5,9 +5,9 @@ erDiagram
     USERS ||--o{ ISSUE : "claims (claimed_by, nullable)"
     CATEGORY ||--o{ ISSUE : "classifies"
     ISSUE ||--o{ STATUS_CHANGE : "has history"
-    ISSUE ||--o{ COMMENT : "has"
+    ISSUE ||--o{ ISSUE_COMMENT : "has"
     USERS |o--o{ STATUS_CHANGE : "made (nullable)"
-    USERS ||--o{ COMMENT : "writes"
+    USERS ||--o{ ISSUE_COMMENT : "writes"
 
     USERS {
         bigint id PK
@@ -53,7 +53,7 @@ erDiagram
         bigint changed_by FK "NULL when reported by a resident"
     }
 
-    COMMENT {
+    ISSUE_COMMENT {
         bigint id PK
         bigint issue_id FK
         bigint author_id FK
@@ -81,3 +81,4 @@ erDiagram
 - The table is named `users`, not `user`, because `user` is a reserved word in PostgreSQL.
 - `issue.claimed_by IS NULL` is the condition the atomic claim update tests; see the design note, section 5.
 - Index on `issue(status, category_id)` for the filtered list `GET /api/issues?status=&category=`.
+- The comment table is named `issue_comment`, because `COMMENT` is an SQL keyword (H2, PostgreSQL).

@@ -1,10 +1,12 @@
 package com.communityrepair.repository;
 
+import com.communityrepair.model.Role;
 import com.communityrepair.model.User;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 
+import java.util.List;
 import java.util.Optional;
 
 /** All database access for users. The EntityManager is used only in repositories (R4). */
@@ -28,6 +30,18 @@ public class UserRepository {
                 .setParameter("username", username)
                 .getResultStream()
                 .findFirst();
+    }
+
+    public Optional<User> findById(Long id) {
+        return Optional.ofNullable(em.find(User.class, id));
+    }
+
+    /** Active users with this role, for the admin's "assign to" list. */
+    public List<User> findActiveByRole(Role role) {
+        return em.createQuery(
+                        "SELECT u FROM User u WHERE u.role = :role AND u.active = true ORDER BY u.fullName", User.class)
+                .setParameter("role", role)
+                .getResultList();
     }
 
     public long count() {

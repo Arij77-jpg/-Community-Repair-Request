@@ -9,10 +9,13 @@
         <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
         <class>com.communityrepair.model.User</class>
         <class>com.communityrepair.model.Category</class>
+        <class>com.communityrepair.model.Issue</class>
+        <class>com.communityrepair.model.StatusChange</class>
+        <class>com.communityrepair.model.Comment</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
         <properties>
             <property name="jakarta.persistence.jdbc.driver" value="org.h2.Driver"/>
-            <property name="jakarta.persistence.jdbc.url" value="jdbc:h2:mem:repairtest;DB_CLOSE_DELAY=-1"/>
+            <property name="jakarta.persistence.jdbc.url" value="jdbc:h2:mem:repairtest;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000"/>
             <property name="jakarta.persistence.jdbc.user" value="sa"/>
             <property name="jakarta.persistence.jdbc.password" value=""/>
             <property name="jakarta.persistence.schema-generation.database.action" value="drop-and-create"/>

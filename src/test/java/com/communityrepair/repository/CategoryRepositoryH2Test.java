@@ -46,10 +46,7 @@ class CategoryRepositoryH2Test {
         em = emf.createEntityManager();
         categories = new CategoryRepository(em);
         users = new UserRepository(em);
-        em.getTransaction().begin();
-        em.createQuery("DELETE FROM Category").executeUpdate();
-        em.createQuery("DELETE FROM User").executeUpdate();
-        em.getTransaction().commit();
+        H2Cleaner.deleteAll(em);
     }
 
     @AfterEach
