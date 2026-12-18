@@ -1,6 +1,9 @@
 package com.communityrepair.api;
 
 import com.communityrepair.dto.ErrorDto;
+import jakarta.json.bind.JsonbException;
+import jakarta.json.stream.JsonParsingException;
+import jakarta.ws.rs.ProcessingException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -19,11 +22,27 @@ public class UnexpectedExceptionMapper implements ExceptionMapper<Throwable> {
 
     private static final Logger LOG = Logger.getLogger(UnexpectedExceptionMapper.class.getName());
 
+    /** RESTEasy wraps a JSON-B parse error of the request body in a ProcessingException. */
+    private static boolean isUnreadableBody(Throwable e) {
+        if (!(e instanceof ProcessingException)) {
+            return false;
+        }
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof JsonbException || t instanceof JsonParsingException) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     public Response toResponse(Throwable e) {
         int status;
         String message;
-        if (e instanceof WebApplicationException wae) {
+        if (isUnreadableBody(e)) {
+            status = 400;
+            message = "The request body is not valid JSON, or a value has the wrong type (for example an unknown priority).";
+        } else if (e instanceof WebApplicationException wae) {
             status = wae.getResponse().getStatus();
             message = Response.Status.fromStatusCode(status) != null
                     ? Response.Status.fromStatusCode(status).getReasonPhrase()

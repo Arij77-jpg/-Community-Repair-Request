@@ -267,14 +267,15 @@ public class IssueService {
 
     /** The holder or an admin adds a comment. Internal comments never reach the resident. */
     @Transactional
-    public void addComment(Long issueId, String body, boolean internal) {
+    public CommentDto addComment(Long issueId, String body, boolean internal) {
         currentUser.requireRole(Role.TECHNICIAN, Role.ADMIN);
         Issue issue = load(issueId);
         requireHolderOrAdmin(issue);
         if (body == null || body.isBlank()) {
             throw new InvalidInputException("body", "Write a comment.");
         }
-        issues.saveComment(new Comment(issue, me(), body.strip(), internal, clock.instant()));
+        Comment comment = issues.saveComment(new Comment(issue, me(), body.strip(), internal, clock.instant()));
+        return CommentDto.forStaff(comment);
     }
 
     // ================================================================ rules and helpers

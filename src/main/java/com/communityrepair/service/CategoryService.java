@@ -9,6 +9,7 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Business rules for categories.
@@ -40,6 +41,25 @@ public class CategoryService {
     public Category get(Long id) {
         return categories.findById(id)
                 .orElseThrow(() -> new NotFoundException("Category " + id + " does not exist."));
+    }
+
+    /**
+     * Turns the API's {@code ?category=} value into a category id: an id ("3") or a name, any case,
+     * with "_" for spaces ("plumbing", "PLUMBING", "STREET_LIGHTING"). Blank means "no filter" (null).
+     *
+     * @throws InvalidInputException no category has this id or name (400, not an empty list, so a
+     *                               typo in the filter is visible)
+     */
+    public Long resolveFilter(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String v = value.strip();
+        Optional<Category> found = v.chars().allMatch(Character::isDigit) && v.length() < 18
+                ? categories.findById(Long.valueOf(v))
+                : categories.findByName(v.replace('_', ' '));
+        return found.map(Category::getId)
+                .orElseThrow(() -> new InvalidInputException("category", "No category matches \"" + v + "\"."));
     }
 
     /**

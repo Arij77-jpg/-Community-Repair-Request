@@ -39,6 +39,14 @@ public class CategoryRepository {
         return Optional.ofNullable(em.find(Category.class, id));
     }
 
+    /** Case-insensitive lookup by name, used by the API filter ?category=Plumbing. */
+    public Optional<Category> findByName(String name) {
+        return em.createQuery("SELECT c FROM Category c WHERE LOWER(c.name) = LOWER(:name)", Category.class)
+                .setParameter("name", name)
+                .getResultStream()
+                .findFirst();
+    }
+
     /** Case-insensitive, so "Plumbing" and "plumbing" count as the same name. */
     public boolean existsByName(String name) {
         Long count = em.createQuery(

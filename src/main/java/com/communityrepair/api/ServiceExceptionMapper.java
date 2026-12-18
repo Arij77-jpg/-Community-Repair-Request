@@ -28,9 +28,11 @@ public class ServiceExceptionMapper implements ExceptionMapper<ServiceException>
             case AccessDeniedException ignored -> Status.FORBIDDEN;        // 403: wrong role, not yours
             default -> Status.BAD_REQUEST;                                 // 400
         };
-        Map<String, String> fieldErrors = e instanceof InvalidInputException invalid
-                ? Map.of(invalid.getField(), invalid.getMessage())
-                : Map.of();
+        Map<String, String> fieldErrors = switch (e) {
+            case ValidationFailedException invalid -> invalid.getFieldErrors();
+            case InvalidInputException invalid -> Map.of(invalid.getField(), invalid.getMessage());
+            default -> Map.of();
+        };
         return Response.status(status)
                 .type(MediaType.APPLICATION_JSON)
                 .entity(new ErrorDto(status.getStatusCode(), status.getReasonPhrase(), e.getMessage(), fieldErrors))

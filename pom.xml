@@ -21,6 +21,7 @@
         <h2.version>2.4.240</h2.version>
         <junit.version>5.13.4</junit.version>
         <mockito.version>5.20.0</mockito.version>
+        <resteasy.version>7.0.2.Final</resteasy.version>
     </properties>
 
     <dependencies>
@@ -69,6 +70,35 @@
             <groupId>org.eclipse</groupId>
             <artifactId>yasson</artifactId>
             <version>3.0.4</version>
+            <scope>test</scope>
+        </dependency>
+        <!--
+            The REST-layer test dispatches real HTTP requests (in memory, no server) through the JAX-RS
+            resources, exception mappers and JSON-B. Same RESTEasy version as WildFly 41.
+        -->
+        <dependency>
+            <groupId>org.jboss.resteasy</groupId>
+            <artifactId>resteasy-core</artifactId>
+            <version>${resteasy.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.jboss.resteasy</groupId>
+            <artifactId>resteasy-json-binding-provider</artifactId>
+            <version>${resteasy.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Bean Validation for that test, as WildFly 41 provides it on the server. -->
+        <dependency>
+            <groupId>org.hibernate.validator</groupId>
+            <artifactId>hibernate-validator</artifactId>
+            <version>9.1.1.Final</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.expressly</groupId>
+            <artifactId>expressly</artifactId>
+            <version>6.0.0</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

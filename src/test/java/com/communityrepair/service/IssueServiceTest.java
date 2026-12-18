@@ -1,5 +1,6 @@
 package com.communityrepair.service;
 
+import com.communityrepair.dto.CommentDto;
 import com.communityrepair.dto.IssueDetailDto;
 import com.communityrepair.dto.ReportForm;
 import com.communityrepair.dto.TrackingDto;
@@ -345,8 +346,11 @@ class IssueServiceTest {
         assertThrows(AccessDeniedException.class, () -> service.addComment(5L, "Hello", false));
 
         currentUser.login(tech1);
-        service.addComment(5L, "  Part ordered  ", true);
-        verify(issues).saveComment(any());
+        when(issues.saveComment(any())).thenAnswer(call -> call.getArgument(0));
+        CommentDto created = service.addComment(5L, "  Part ordered  ", true);
+        assertEquals("Part ordered", created.body());
+        assertTrue(created.internal());
+        assertEquals(tech1.getFullName(), created.author());
     }
 
     @Test

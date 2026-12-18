@@ -20,13 +20,20 @@ import java.util.Base64;
  * token does not match the session's token is refused with 403: a malicious site can make the browser
  * send the session cookie, but it cannot read the token.
  *
- * Mapped to /* in web.xml. The JSON API (/api/*) and static files (/css/*) are skipped; the API's
- * write operations get their own protection in a later step.
+ * The JSON API (/api/*) uses a header instead of a form field: an API write (POST, PUT, PATCH, DELETE)
+ * made with a session that has a token must send it in X-CSRF-Token. Another site cannot set a custom
+ * header on a cross-site request without a CORS preflight, which this server never allows. A request
+ * with no session (a resident reporting a problem with curl) needs no token: it carries no login to
+ * abuse. Every logged-in session has a token, because both logins call rotateToken().
+ * POST /api/auth/login is exempt: the client has no token before it logs in.
+ *
+ * Mapped to /* in web.xml. Static files (/css/*) are skipped.
  */
 public class CsrfFilter extends HttpFilter {
 
     public static final String TOKEN_ATTRIBUTE = "csrfToken";
     public static final String TOKEN_PARAMETER = "_csrf";
+    public static final String TOKEN_HEADER = "X-CSRF-Token";
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -34,7 +41,20 @@ public class CsrfFilter extends HttpFilter {
     protected void doFilter(HttpServletRequest req, HttpServletResponse resp, FilterChain chain)
             throws IOException, ServletException {
         String path = req.getRequestURI().substring(req.getContextPath().length());
-        if (path.startsWith("/api/") || path.startsWith("/css/")) {
+        if (path.startsWith("/css/")) {
+            chain.doFilter(req, resp);
+            return;
+        }
+        if (path.startsWith("/api/")) {
+            if (isApiWrite(req.getMethod()) && !path.equals("/api/auth/login") && !apiTokenOk(req)) {
+                resp.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                resp.setContentType("application/json");
+                resp.setCharacterEncoding("UTF-8");
+                resp.getWriter().write("{\"status\":403,\"error\":\"Forbidden\",\"message\":"
+                        + "\"Missing or wrong X-CSRF-Token header. Get the token from POST /api/auth/login "
+                        + "or GET /api/auth/me.\",\"fieldErrors\":{}}");
+                return;
+            }
             chain.doFilter(req, resp);
             return;
         }
@@ -51,6 +71,22 @@ public class CsrfFilter extends HttpFilter {
             ensureToken(req.getSession());
         }
         chain.doFilter(req, resp);
+    }
+
+    private static boolean isApiWrite(String method) {
+        return !("GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method)
+                || "OPTIONS".equalsIgnoreCase(method));
+    }
+
+    /** No session, or a session without a token (never logged in): nothing to protect. Otherwise the header must match. */
+    private static boolean apiTokenOk(HttpServletRequest req) {
+        HttpSession session = req.getSession(false);
+        String expected = session == null ? null : (String) session.getAttribute(TOKEN_ATTRIBUTE);
+        if (expected == null) {
+            return true;
+        }
+        String actual = req.getHeader(TOKEN_HEADER);
+        return actual != null && constantTimeEquals(expected, actual);
     }
 
     /** Gives the session a token if it has none. The JSPs read it as ${csrfToken}. */
