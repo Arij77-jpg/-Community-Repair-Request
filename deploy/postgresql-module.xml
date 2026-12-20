@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    WildFly module for the PostgreSQL JDBC driver.
+    Copy to  WILDFLY_HOME/modules/org/postgresql/main/module.xml  next to postgresql-42.7.8.jar
+    (the jar comes from Maven Central, it is not committed: see README "Run in production").
+-->
+<module xmlns="urn:jboss:module:1.9" name="org.postgresql">
+    <resources>
+        <resource-root path="postgresql-42.7.8.jar"/>
+    </resources>
+    <dependencies>
+        <module name="java.sql"/>
+        <module name="java.naming"/>
+        <module name="java.logging"/>
+        <module name="java.management"/>
+        <module name="jakarta.transaction.api"/>
+    </dependencies>
+</module>

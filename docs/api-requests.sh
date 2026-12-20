@@ -4,6 +4,9 @@
 # Runs every endpoint against a deployed WAR with the demo data, and checks each HTTP status code.
 #   bash docs/api-requests.sh                      # default: http://localhost:8080/community-repair
 #   BASE=http://host:8080/community-repair bash docs/api-requests.sh
+#   BASE=https://localhost:8443/community-repair INSECURE=1 bash docs/api-requests.sh   # prod profile:
+#       the session cookie is Secure, so HTTPS is needed; INSECURE=1 accepts WildFly's self-signed
+#       certificate. Set TECH1_PASS, TECH2_PASS and ADMIN_PASS to the accounts of that server.
 #
 # Needs bash and curl (Git Bash on Windows is fine). The demo accounts are created by DataSeeder in
 # the dev profile; their test passwords are in the README. Exit code 0 means every check passed.
@@ -13,6 +16,9 @@ API="$BASE/api"
 TECH1_PASS="${TECH1_PASS:-tech1-test-pass}"
 TECH2_PASS="${TECH2_PASS:-tech2-test-pass}"
 ADMIN_PASS="${ADMIN_PASS:-admin-test-pass}"
+
+# curl, with -k when INSECURE=1 (self-signed certificate on a test server)
+curl() { if [ "${INSECURE:-0}" = 1 ]; then command curl -k "$@"; else command curl "$@"; fi; }
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT

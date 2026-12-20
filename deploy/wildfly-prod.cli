@@ -1,0 +1,18 @@
+# Configures a clean WildFly for production: the PostgreSQL driver and the RepairDS datasource.
+#
+#   WILDFLY_HOME/bin/jboss-cli.bat --file=deploy/wildfly-prod.cli      (offline, the server is not running)
+#
+# The datasource keeps ${env.*} EXPRESSIONS, not values: WildFly reads the URL, the user and the password
+# from the environment when it starts. No credential is written in this file, in the repository or in
+# standalone.xml.
+#   REPAIR_DB_URL       jdbc:postgresql://localhost:5432/repair
+#   REPAIR_DB_USER      repair
+#   REPAIR_DB_PASSWORD  (secret)
+
+embed-server --std-out=echo --server-config=standalone.xml
+
+/subsystem=datasources/jdbc-driver=postgresql:add(driver-module-name=org.postgresql, driver-xa-datasource-class-name=org.postgresql.xa.PGXADataSource)
+
+data-source add --name=RepairDS --jndi-name=java:jboss/datasources/RepairDS --driver-name=postgresql --connection-url=${env.REPAIR_DB_URL} --user-name=${env.REPAIR_DB_USER} --password=${env.REPAIR_DB_PASSWORD} --min-pool-size=2 --max-pool-size=20 --validate-on-match=true --background-validation=false --valid-connection-checker-class-name=org.jboss.jca.adapters.jdbc.extensions.postgres.PostgreSQLValidConnectionChecker --exception-sorter-class-name=org.jboss.jca.adapters.jdbc.extensions.postgres.PostgreSQLExceptionSorter
+
+stop-embedded-server

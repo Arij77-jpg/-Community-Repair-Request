@@ -25,14 +25,19 @@ import java.util.List;
 import java.util.logging.Logger;
 
 /**
- * Fills an empty database with the default categories, the test accounts listed in the README and a few
- * demo issues.
+ * Fills an empty database when the application starts.
+ *
+ *   - The five default categories: always, when the category table is empty (reference data, not test data).
+ *   - The first administrator, in production: when the user table is empty and REPAIR_ADMIN_PASSWORD is set
+ *     (and REPAIR_ADMIN_USERNAME, default "admin"). The password comes from the server environment, never
+ *     from the source, and must be at least 12 characters.
+ *   - The demo data (test accounts listed in the README and four demo issues): only when
+ *     REPAIR_SEED_DEMO_DATA is not "false". Production sets it to false.
  *
  * Why @Singleton @Startup: this must run exactly once, when the application starts, before the first
  * request. A @Singleton gives one instance per application and @Startup creates it at deployment.
  *
- * Each part only runs when its table is empty, and the whole seeding can be switched off with the
- * environment variable REPAIR_SEED_DEMO_DATA=false (production, see PRODUCTION_CHECKLIST.md).
+ * Each part only runs when its table is empty, so a restart never duplicates anything.
  */
 @Singleton
 @Startup
@@ -56,29 +61,50 @@ public class DataSeeder {
     @Inject
     TrackingCodeGenerator codes;
 
+    static final int MIN_ADMIN_PASSWORD = 12;
+
     @PostConstruct
     void seed() {
-        if ("false".equalsIgnoreCase(System.getenv("REPAIR_SEED_DEMO_DATA"))) {
-            LOG.info("Demo data seeding disabled by REPAIR_SEED_DEMO_DATA=false");
-            return;
-        }
+        boolean demo = !"false".equalsIgnoreCase(System.getenv("REPAIR_SEED_DEMO_DATA"));
         if (categories.count() == 0) {
             categories.save(new Category("Plumbing", "Leaks, blocked drains, broken taps"));
             categories.save(new Category("Electricity", "Power cuts, damaged sockets and cables"));
             categories.save(new Category("Street lighting", "Street lamps that are off or flickering"));
             categories.save(new Category("Roads and pavements", "Potholes, broken pavements, missing signs"));
             categories.save(new Category("Waste and cleanliness", "Overflowing bins, illegal dumping"));
+            LOG.info("Seeded the 5 default categories");
         }
         if (users.count() == 0) {
-            // Obviously test credentials, documented in the README. Change or disable them in production.
+            seedFirstAdmin(System.getenv("REPAIR_ADMIN_USERNAME"), System.getenv("REPAIR_ADMIN_PASSWORD"));
+        }
+        if (!demo) {
+            LOG.info("Demo data disabled by REPAIR_SEED_DEMO_DATA=false");
+            return;
+        }
+        if (users.count() == 0) {
+            // Obviously test credentials, documented in the README. Never created in production (demo=false).
             users.save(new User("admin", hasher.hash("admin-test-pass"), "Test Administrator", Role.ADMIN));
             users.save(new User("tech1", hasher.hash("tech1-test-pass"), "Test Technician One", Role.TECHNICIAN));
             users.save(new User("tech2", hasher.hash("tech2-test-pass"), "Test Technician Two", Role.TECHNICIAN));
-            LOG.info("Seeded demo data: 5 categories, 1 admin, 2 technicians");
+            LOG.info("Seeded the demo accounts: 1 admin, 2 technicians");
         }
         if (issues.count() == 0) {
             seedIssues();
         }
+    }
+
+    /** Production: the first admin, from the environment. Nothing is logged about the password itself. */
+    private void seedFirstAdmin(String username, String password) {
+        if (password == null || password.isEmpty()) {
+            return;
+        }
+        if (password.length() < MIN_ADMIN_PASSWORD) {
+            LOG.severe("REPAIR_ADMIN_PASSWORD is shorter than " + MIN_ADMIN_PASSWORD + " characters: no admin created");
+            return;
+        }
+        String name = username == null || username.isBlank() ? "admin" : username.strip();
+        users.save(new User(name, hasher.hash(password), "Administrator", Role.ADMIN));
+        LOG.info("Created the first administrator \"" + name + "\" from REPAIR_ADMIN_USERNAME / REPAIR_ADMIN_PASSWORD");
     }
 
     /** A few open issues of different ages and priorities, so the lists are not empty in a demo. */
