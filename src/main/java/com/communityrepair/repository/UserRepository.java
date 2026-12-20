@@ -44,6 +44,19 @@ public class UserRepository {
                 .getResultList();
     }
 
+    /** Every account, for the admin's account page: admins first, then by username. */
+    public List<User> findAll() {
+        return em.createQuery("SELECT u FROM User u ORDER BY u.role, u.username", User.class)
+                .getResultList();
+    }
+
+    /** Case-insensitive, so "Tech1" cannot be created next to "tech1". */
+    public boolean existsByUsername(String username) {
+        return em.createQuery("SELECT COUNT(u) FROM User u WHERE LOWER(u.username) = LOWER(:username)", Long.class)
+                .setParameter("username", username)
+                .getSingleResult() > 0;
+    }
+
     public long count() {
         return em.createQuery("SELECT COUNT(u) FROM User u", Long.class).getSingleResult();
     }

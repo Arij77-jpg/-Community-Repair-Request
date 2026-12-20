@@ -20,6 +20,7 @@
     <a class="button secondary" href="${ctx}/app/issues?mine=1">My issues</a>
     <c:if test="${currentUser.admin}">
         <a class="button secondary" href="${ctx}/app/admin/categories">Manage categories</a>
+        <a class="button secondary" href="${ctx}/app/admin/accounts">Manage accounts</a>
     </c:if>
 </div>
 

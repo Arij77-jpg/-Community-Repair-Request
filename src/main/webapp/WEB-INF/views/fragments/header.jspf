@@ -25,6 +25,7 @@
                 <a href="${ctx}/app/issues?mine=1">My issues</a>
                 <c:if test="${currentUser.admin}">
                     <a href="${ctx}/app/admin/categories">Categories</a>
+                    <a href="${ctx}/app/admin/accounts">Accounts</a>
                 </c:if>
                 <span class="who"><c:out value="${currentUser.fullName}"/> (<c:out value="${currentUser.role}"/>)</span>
                 <form class="inline" method="post" action="${ctx}/logout">
