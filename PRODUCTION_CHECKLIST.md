@@ -15,7 +15,7 @@ Date of the run: 2026-12-20.
 | 2 | The production persistence unit uses PostgreSQL, not H2 | ✅ | The `prod` Maven profile filters `persistence.xml` to `java:jboss/datasources/RepairDS` (PostgreSQL driver module `org.postgresql`). Checked inside the built WAR. |
 | 3 | `hbm2ddl.auto` is `validate` (or migrations) | ✅ | `validate` in the `prod` profile. The schema is created once from `db/schema-postgresql.sql`, which is generated from the entities. `PostgresSchemaScriptTest` fails if the script and the entities drift apart. The WAR started with `validate` against that schema with no error. |
 | 4 | The WAR was deployed to a clean server and the main flow was exercised | ✅ | Clean WildFly, `community-repair.war.deployed`, 0 ERROR lines in `server.log`. Main flow over HTTPS: admin login, creation of two technician accounts on `/app/admin/accounts`, then `docs/api-requests.sh` (`BASE=https://localhost:8543/community-repair INSECURE=1`). The run covered: report, tracking, two simultaneous claims (one 200, one 409 "Too late"), status changes, comments, release and assign. Result: **46 passed, 0 failed**. After a restart the data was still there and nothing was seeded again. |
-| 5 | Session cookies are `HttpOnly`; `Secure` when served over HTTPS | ✅ | `web.xml` sets `<http-only>true</http-only>` and `<secure>${cookie.secure}</secure>`, which is `true` in the prod profile. Observed: `Set-Cookie: JSESSIONID=…; path=/community-repair; secure; HttpOnly`. The site must be served over HTTPS. WildFly listens on 8443 with a self-signed certificate; a real deployment needs a real certificate or a TLS reverse proxy. |
+| 5 | Session cookies are `HttpOnly`; `Secure` when served over HTTPS | ✅ | `web.xml` sets `<http-only>true</http-only>`. `SessionCookieSetup` adds `Secure` when the server has `REPAIR_SECURE_COOKIE=true`, as production does. The same WAR still runs on a development server over plain HTTP. Observed: `Set-Cookie: JSESSIONID=…; path=/community-repair; secure; HttpOnly`. The site must be served over HTTPS. WildFly listens on 8443 with a self-signed certificate; a real deployment needs a real certificate or a TLS reverse proxy. |
 | 6 | Logout invalidates the session on the server | ✅ | `LogoutServlet` and `POST /api/auth/logout` call `session.invalidate()`. Checked: after logout, `GET /api/auth/me` with the old cookie returns 401. |
 | 7 | BCrypt cost is at least 10 | ✅ | Cost 12 (`PasswordHasher.COST`, `PasswordHasherTest`). In PostgreSQL every `password_hash` starts with `$2a$12$`. |
 | 8 | Error pages do not expose stack traces | ✅ | `error.jsp` handles 400, 403, 404, 405, 500 and `Throwable`. API errors use the JSON body from `ServiceExceptionMapper` and `UnexpectedExceptionMapper`: a 500 says only "An unexpected error occurred." (`IssueResourceRestTest.anUnexpectedErrorIs500WithAGenericMessage`). |
@@ -33,6 +33,7 @@ Date of the run: 2026-12-20.
 | `REPAIR_DB_USER` | `repair` | no |
 | `REPAIR_DB_PASSWORD` | (long random value) | **yes** |
 | `REPAIR_SEED_DEMO_DATA` | `false` | no |
+| `REPAIR_SECURE_COOKIE` | `true` | no |
 | `REPAIR_ADMIN_USERNAME` | `admin` | no |
 | `REPAIR_ADMIN_PASSWORD` | (12+ characters, first start only) | **yes** |
 

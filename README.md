@@ -107,15 +107,32 @@ Needs JDK 21 or newer, Maven 3.9+, and WildFly 36+ (tested on WildFly 41.0.0.Fin
 The dev profile uses `java:jboss/datasources/ExampleDS`, the in-memory H2 datasource that ships with
 WildFly. Nothing to configure, but the data is lost when the server stops, and the seeder recreates it.
 
+### From IntelliJ IDEA Ultimate
+
+The project is a WAR with no `main()`, so the green Run button needs a WildFly run configuration:
+
+1. Open the folder and let IntelliJ import `pom.xml` as a Maven project. This creates the artifact
+   `community-repair:war exploded`.
+2. **Run > Edit Configurations > + > JBoss/WildFly Server > Local**.
+3. In **Application server**, choose your WildFly 41 folder. Choose **JRE** 21 or 25. WildFly 41 is not
+   tested on newer JDKs.
+4. In **Deployment > + > Artifact**, choose `community-repair:war exploded`.
+5. Run it. The address is http://localhost:8080/community-repair/ in every case, because
+   `WEB-INF/jboss-web.xml` fixes the context root.
+
+Stop any other WildFly first: two servers cannot both use port 8080.
+
 ## Run in production (PostgreSQL)
 
 Tested on a clean WildFly 41.0.0.Final (a fresh unzip) with PostgreSQL 17.12. The `prod` profile changes
-three things:
+two things:
 
 - the datasource is `java:jboss/datasources/RepairDS`;
 - `hibernate.hbm2ddl.auto` is `validate`, so Hibernate never changes the schema: you create it once from
-  `db/schema-postgresql.sql`;
-- the session cookie is `Secure`, so it is sent over HTTPS only.
+  `db/schema-postgresql.sql`.
+
+The server environment adds a third: `REPAIR_SECURE_COOKIE=true` makes the session cookie `Secure`, so it
+is sent over HTTPS only.
 
 No credential is in the repository. WildFly reads them from the environment when it starts.
 
@@ -152,6 +169,7 @@ $env:REPAIR_DB_URL      = "jdbc:postgresql://localhost:5432/repair"
 $env:REPAIR_DB_USER     = "repair"
 $env:REPAIR_DB_PASSWORD = "<the password from step 1>"
 $env:REPAIR_SEED_DEMO_DATA = "false"          # no test accounts, no demo issues
+$env:REPAIR_SECURE_COOKIE  = "true"           # session cookie over HTTPS only
 $env:REPAIR_ADMIN_USERNAME = "admin"          # the first admin, created only if there is no user yet
 $env:REPAIR_ADMIN_PASSWORD = "<12 characters or more>"
 <WILDFLY_HOME>/bin/standalone.bat

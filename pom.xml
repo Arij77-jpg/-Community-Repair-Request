@@ -120,7 +120,6 @@
                 <db.jndi>java:jboss/datasources/ExampleDS</db.jndi>
                 <db.hbm2ddl>create</db.hbm2ddl>
                 <db.showSql>true</db.showSql>
-                <cookie.secure>false</cookie.secure>
             </properties>
         </profile>
         <profile>
@@ -129,8 +128,6 @@
                 <db.jndi>java:jboss/datasources/RepairDS</db.jndi>
                 <db.hbm2ddl>validate</db.hbm2ddl>
                 <db.showSql>false</db.showSql>
-                <!-- The session cookie is only sent over HTTPS. -->
-                <cookie.secure>true</cookie.secure>
             </properties>
         </profile>
     </profiles>
@@ -176,10 +173,6 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-war-plugin</artifactId>
                 <version>3.4.0</version>
-                <configuration>
-                    <!-- web.xml takes cookie.secure from the profile. -->
-                    <filteringDeploymentDescriptors>true</filteringDeploymentDescriptors>
-                </configuration>
             </plugin>
         </plugins>
     </build>

@@ -30,8 +30,7 @@
         <session-timeout>30</session-timeout>
         <cookie-config>
             <http-only>true</http-only>
-            <!-- From the Maven profile: false in dev (plain HTTP), true in prod (HTTPS only). -->
-            <secure>${cookie.secure}</secure>
+            <!-- Secure is set by SessionCookieSetup when REPAIR_SECURE_COOKIE=true (production, HTTPS). -->
         </cookie-config>
         <tracking-mode>COOKIE</tracking-mode>
     </session-config>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Same address however the WAR is deployed: copied as community-repair.war, or exploded by the IDE
+     (IntelliJ names it community-repair_war_exploded). -->
+<jboss-web>
+    <context-root>/community-repair</context-root>
+</jboss-web>

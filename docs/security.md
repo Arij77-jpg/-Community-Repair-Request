@@ -9,7 +9,7 @@ Each check below happens on the server. Hiding a button in a JSP never protects 
 | Disabled account | `active = false` is refused at login | `AuthService.authenticate`, `UserService.setActive` |
 | Session fixation | New session id at login (`changeSessionId()`), web and API | `LoginServlet`, `AuthResource.login` |
 | Session left open | Logout is a POST, `session.invalidate()`, 30 min timeout | `LogoutServlet`, `AuthResource.logout`, `web.xml` |
-| Cookie theft | `HttpOnly`; `Secure` in the prod profile (HTTPS); cookies only, no `;jsessionid` in URLs | `web.xml` (`${cookie.secure}` from the Maven profile) |
+| Cookie theft | `HttpOnly`; `Secure` in production (`REPAIR_SECURE_COOKIE=true`, HTTPS); cookies only, no `;jsessionid` in URLs | `web.xml`, `SessionCookieSetup` |
 | Staff page without login | Redirect to `/login` | `AuthFilter` (`/app/*`) |
 | Admin page as technician | 403 | `AuthFilter` (`/app/admin/*`), **and** `currentUser.requireRole(ADMIN)` in the service |
 | Any staff action through the API | 401 if not logged in, 403 for the wrong role | `CurrentUser.requireRole`, called first in every `IssueService`, `CategoryService` and `UserService` method that needs it |
