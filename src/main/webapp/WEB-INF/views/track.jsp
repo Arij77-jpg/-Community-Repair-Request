@@ -1,11 +1,19 @@
 <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
 
-<h1>Follow my request</h1>
+<div class="page-head">
+    <div>
+        <h1>Follow my request</h1>
+        <p class="muted">Type the ticket code you got when you reported the problem.</p>
+    </div>
+</div>
 
-<form class="search" method="get" action="${pageContext.request.contextPath}/track">
-    <label for="code">Ticket code</label>
-    <input id="code" name="code" type="text" maxlength="30" placeholder="CR-XXXX-XXXX" value="${fn:escapeXml(code)}">
-    <button type="submit">Search</button>
+<form class="search" method="get" action="${ctx}/track">
+    <div class="field">
+        <label for="code">Ticket code</label>
+        <input id="code" name="code" type="text" maxlength="30" placeholder="CR-XXXX-XXXX" value="${fn:escapeXml(code)}"
+               autocomplete="off" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;letter-spacing:.05em">
+    </div>
+    <button type="submit">🔎 Find my request</button>
 </form>
 
 <c:if test="${not empty notFound}">
@@ -14,7 +22,8 @@
 
 <c:if test="${not empty tracking}">
     <section class="panel">
-        <p class="muted">Ticket <strong><c:out value="${tracking.trackingCode}"/></strong></p>
+        <p><span class="ticket"><c:out value="${tracking.trackingCode}"/>
+            <button type="button" class="secondary" data-copy="${fn:escapeXml(tracking.trackingCode)}">Copy</button></span></p>
         <h2><c:out value="${tracking.issue.title}"/></h2>
         <p>
             <span class="status status-${tracking.issue.status}"><c:out value="${tracking.issue.status.label}"/></span>
@@ -30,7 +39,7 @@
         <ol class="history">
             <c:forEach var="entry" items="${tracking.history}">
                 <li>
-                    <span class="muted"><c:out value="${entry.changedAt}"/></span>
+                    <span class="when"><c:out value="${entry.changedAt}"/></span>
                     <strong><c:out value="${entry.toStatus.label}"/></strong>
                     &middot; <c:out value="${entry.by}"/>
                     <c:if test="${not empty entry.note}">: <c:out value="${entry.note}"/></c:if>
@@ -42,7 +51,7 @@
             <h3>Messages from the repair team</h3>
             <c:forEach var="comment" items="${tracking.comments}">
                 <blockquote class="comment">
-                    <span class="muted"><c:out value="${comment.createdAt}"/></span>
+                    <span class="meta">🧑‍🔧 Repair team &middot; <c:out value="${comment.createdAt}"/></span>
                     <p><c:out value="${comment.body}"/></p>
                 </blockquote>
             </c:forEach>

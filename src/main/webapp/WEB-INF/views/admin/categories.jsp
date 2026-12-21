@@ -1,10 +1,11 @@
 <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
 
-<h1>Categories</h1>
+<div class="page-head"><div><h1>Categories</h1><p class="muted">The kinds of problems residents can report.</p></div></div>
 
 <div class="two-columns">
     <section class="panel">
         <h2>All categories</h2>
+        <div class="table-wrap">
         <table>
             <thead>
             <tr><th>Name</th><th>Description</th><th>Status</th></tr>
@@ -23,6 +24,7 @@
             </c:forEach>
             </tbody>
         </table>
+        </div>
     </section>
 
     <section class="panel">

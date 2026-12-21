@@ -25,6 +25,15 @@
         <url-pattern>/app/*</url-pattern>
     </filter-mapping>
 
+    <!-- Every JSP and fragment is UTF-8 (accents, emoji). Without this, a page that includes the header is read as ISO-8859-1. -->
+    <jsp-config>
+        <jsp-property-group>
+            <url-pattern>*.jsp</url-pattern>
+            <url-pattern>*.jspf</url-pattern>
+            <page-encoding>UTF-8</page-encoding>
+        </jsp-property-group>
+    </jsp-config>
+
     <!-- Session cookie: not readable from JavaScript, cookies only (no ;jsessionid in URLs). -->
     <session-config>
         <session-timeout>30</session-timeout>

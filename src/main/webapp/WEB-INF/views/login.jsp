@@ -1,16 +1,18 @@
 <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
 
 <section class="panel narrow">
-    <h1>Staff login</h1>
+    <div class="panel-title"><span class="icon-badge" aria-hidden="true">🔑</span><h1>Welcome back</h1></div>
+    <p class="muted">Staff and volunteer technicians only. Residents don&rsquo;t need an account:
+        <a href="${ctx}/report">report a problem</a> directly.</p>
 
     <c:if test="${param.loggedOut == '1'}">
-        <p class="flash">You have been logged out.</p>
+        <p class="flash" role="status">You have been logged out. See you soon!</p>
     </c:if>
     <c:if test="${not empty loginError}">
-        <p class="error-box"><c:out value="${loginError}"/></p>
+        <p class="error-box" role="alert"><c:out value="${loginError}"/></p>
     </c:if>
 
-    <form method="post" action="${pageContext.request.contextPath}/login" novalidate>
+    <form method="post" action="${ctx}/login" novalidate>
         <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}">
 
         <label for="username">Username</label>
@@ -21,12 +23,14 @@
         </c:if>
 
         <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password">
+        <div class="password-field">
+            <input id="password" name="password" type="password" autocomplete="current-password">
+        </div>
         <c:if test="${not empty errors.password}">
             <span class="field-error"><c:out value="${errors.password}"/></span>
         </c:if>
 
-        <button type="submit">Log in</button>
+        <button type="submit" style="width:100%">Log in</button>
     </form>
 </section>
 

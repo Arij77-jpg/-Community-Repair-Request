@@ -1,9 +1,15 @@
 <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
 
-<h1>${mine ? 'My issues' : 'Issues'}</h1>
+<div class="page-head">
+    <div>
+        <h1>${mine ? 'My issues' : 'All issues'}</h1>
+        <p class="muted">${mine ? 'The repairs you are holding right now.' : 'Most urgent first, then oldest first. Claim one to start working on it.'}</p>
+    </div>
+</div>
 
 <form class="filters" method="get" action="${ctx}/app/issues">
     <c:if test="${mine}"><input type="hidden" name="mine" value="1"></c:if>
+    <div class="field">
     <label for="status">Status</label>
     <select id="status" name="status">
         <option value="">All</option>
@@ -11,6 +17,8 @@
             <option value="${s}" ${selectedStatus == s ? 'selected' : ''}><c:out value="${s.label}"/></option>
         </c:forEach>
     </select>
+    </div>
+    <div class="field">
     <label for="category">Category</label>
     <select id="category" name="category">
         <option value="">All</option>
@@ -18,14 +26,16 @@
             <option value="${category.id}" ${selectedCategory == category.id ? 'selected' : ''}><c:out value="${category.name}"/></option>
         </c:forEach>
     </select>
-    <button type="submit">Filter</button>
+    </div>
+    <button type="submit">Apply filters</button>
 </form>
 
 <c:choose>
     <c:when test="${empty issues}">
-        <p class="muted">No issue matches these filters.</p>
+        <div class="empty"><span class="emoji">🌤️</span><strong>Nothing here</strong>No issue matches these filters. Try another status or category.</div>
     </c:when>
     <c:otherwise>
+        <div class="table-wrap">
         <table>
             <thead>
             <tr><th>Problem</th><th>Category</th><th>Priority</th><th>Status</th><th>Held by</th><th>Age</th><th></th></tr>
@@ -55,6 +65,7 @@
             </c:forEach>
             </tbody>
         </table>
+        </div>
     </c:otherwise>
 </c:choose>
 

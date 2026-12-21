@@ -2,6 +2,7 @@ package com.communityrepair.service;
 
 import com.communityrepair.dto.AccountDto;
 import com.communityrepair.dto.AccountForm;
+import com.communityrepair.dto.PasswordForm;
 import com.communityrepair.model.Role;
 import com.communityrepair.model.User;
 import com.communityrepair.repository.UserRepository;
@@ -116,5 +117,55 @@ class UserServiceTest {
         when(users.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(NotFoundException.class, () -> service.setActive(99L, false));
+    }
+
+    @Test
+    void aUserChangesTheirOwnPassword() {
+        User me = withPassword(tech1, "the-old-password");
+        currentUser.login(me);
+        when(users.findById(10L)).thenReturn(Optional.of(me));
+
+        service.changeOwnPassword(new PasswordForm("the-old-password", "a-brand-new-password", "a-brand-new-password"));
+
+        assertTrue(hasher.matches("a-brand-new-password", me.getPasswordHash()));
+        assertFalse(hasher.matches("the-old-password", me.getPasswordHash()));
+    }
+
+    @Test
+    void aWrongCurrentPasswordChangesNothing() {
+        User me = withPassword(tech1, "the-old-password");
+        String before = me.getPasswordHash();
+        currentUser.login(me);
+        when(users.findById(10L)).thenReturn(Optional.of(me));
+
+        InvalidInputException e = assertThrows(InvalidInputException.class, () -> service.changeOwnPassword(
+                new PasswordForm("not-my-password", "a-brand-new-password", "a-brand-new-password")));
+
+        assertEquals("currentPassword", e.getField());
+        assertEquals(before, me.getPasswordHash());
+    }
+
+    @Test
+    void theTwoNewPasswordsMustMatch() {
+        User me = withPassword(tech1, "the-old-password");
+        currentUser.login(me);
+        when(users.findById(10L)).thenReturn(Optional.of(me));
+
+        InvalidInputException e = assertThrows(InvalidInputException.class, () -> service.changeOwnPassword(
+                new PasswordForm("the-old-password", "a-brand-new-password", "another-new-password")));
+
+        assertEquals("confirmPassword", e.getField());
+    }
+
+    @Test
+    void nobodyLoggedInCannotChangeAPassword() {
+        assertThrows(NotAuthenticatedException.class, () -> service.changeOwnPassword(
+                new PasswordForm("x", "a-brand-new-password", "a-brand-new-password")));
+        verify(users, never()).findById(any());
+    }
+
+    private User withPassword(User user, String raw) {
+        user.setPasswordHash(hasher.hash(raw));
+        return user;
     }
 }

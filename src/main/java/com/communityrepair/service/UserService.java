@@ -2,6 +2,7 @@ package com.communityrepair.service;
 
 import com.communityrepair.dto.AccountDto;
 import com.communityrepair.dto.AccountForm;
+import com.communityrepair.dto.PasswordForm;
 import com.communityrepair.model.Role;
 import com.communityrepair.model.User;
 import com.communityrepair.repository.UserRepository;
@@ -56,5 +57,26 @@ public class UserService {
             throw new InvalidInputException("userId", "You cannot disable your own account.");
         }
         user.setActive(active);
+    }
+
+    /**
+     * Any logged-in user changes their own password (settings page). The current password is asked again,
+     * so a session left open on a shared computer is not enough to take over the account.
+     */
+    @Transactional
+    public void changeOwnPassword(PasswordForm form) {
+        currentUser.requireRole(Role.ADMIN, Role.TECHNICIAN);
+        User user = users.findById(currentUser.getId())
+                .orElseThrow(() -> new NotFoundException("Your account no longer exists."));
+        if (!hasher.matches(form.getCurrentPassword(), user.getPasswordHash())) {
+            throw new InvalidInputException("currentPassword", "The current password is not correct.");
+        }
+        if (!form.getNewPassword().equals(form.getConfirmPassword())) {
+            throw new InvalidInputException("confirmPassword", "The two new passwords are not the same.");
+        }
+        if (form.getNewPassword().equals(form.getCurrentPassword())) {
+            throw new InvalidInputException("newPassword", "Choose a password different from the current one.");
+        }
+        user.setPasswordHash(hasher.hash(form.getNewPassword()));
     }
 }

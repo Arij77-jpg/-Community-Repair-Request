@@ -1,10 +1,16 @@
 <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
 
-<h1>Report a problem</h1>
-<p class="muted">No account needed. You will get a ticket code to follow your request.</p>
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Takes about a minute</span>
+        <h1>Report a problem</h1>
+        <p class="muted">No account needed. You&rsquo;ll get a ticket code to follow your request.</p>
+    </div>
+</div>
 
+<div class="two-columns">
 <section class="panel">
-    <form method="post" action="${pageContext.request.contextPath}/report" novalidate>
+    <form method="post" action="${ctx}/report" novalidate>
         <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}">
 
         <label for="categoryId">Category</label>
@@ -21,7 +27,7 @@
         </c:if>
 
         <label for="title">Short title</label>
-        <input id="title" name="title" type="text" maxlength="120" placeholder="Street lamp off"
+        <input id="title" name="title" type="text" maxlength="120" placeholder="e.g. Street lamp off since Monday"
                value="${fn:escapeXml(form.title)}">
         <c:if test="${not empty errors.title}">
             <span class="field-error"><c:out value="${errors.title}"/></span>
@@ -35,19 +41,22 @@
         </c:if>
 
         <label for="description">Description</label>
+        <span class="hint">What did you see? Since when? Anything that helps the technician find it.</span>
         <textarea id="description" name="description" rows="5" maxlength="2000"><c:out value="${form.description}"/></textarea>
         <c:if test="${not empty errors.description}">
             <span class="field-error"><c:out value="${errors.description}"/></span>
         </c:if>
 
         <fieldset>
-            <legend>Priority</legend>
+            <legend>How urgent is it?</legend>
+            <div class="segmented">
             <c:forEach var="p" items="${priorities}">
-                <label class="choice">
+                <label>
                     <input type="radio" name="priority" value="${p}" ${form.priority == p ? 'checked' : ''}>
-                    <c:out value="${p.label}"/>
+                    <span><c:out value="${p.label}"/></span>
                 </label>
             </c:forEach>
+            </div>
             <c:if test="${not empty errors.priority}">
                 <span class="field-error"><c:out value="${errors.priority}"/></span>
             </c:if>
@@ -67,8 +76,20 @@
             <span class="field-error"><c:out value="${errors.reporterContact}"/></span>
         </c:if>
 
-        <button type="submit">Send the report</button>
+        <button type="submit">📣 Send the report</button>
     </form>
 </section>
+
+<aside>
+    <section class="panel">
+        <div class="panel-title"><span class="icon-badge" aria-hidden="true">💬</span><h2 style="margin:0">Good to know</h2></div>
+        <ul class="muted" style="padding-left:1.1rem;margin:1rem 0 0">
+            <li>Your name and contact are <strong>only seen by the repair team</strong>, never on the public list.</li>
+            <li>Choose <em>Urgent</em> only for danger: exposed cables, flooding, a hole in the road.</li>
+            <li>Keep the ticket code you get: it is the only way to follow your request.</li>
+        </ul>
+    </section>
+</aside>
+</div>
 
 <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>

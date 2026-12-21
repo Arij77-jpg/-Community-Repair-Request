@@ -1,12 +1,13 @@
 <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
 <c:set var="issue" value="${detail.issue}"/>
 
-<p><a href="${ctx}/app/issues">&larr; All issues</a></p>
+<a class="back" href="${ctx}/app/issues">&larr; All issues</a>
 <h1><c:out value="${issue.title}"/></h1>
 <p>
     <span class="status status-${issue.status}"><c:out value="${issue.status.label}"/></span>
     <span class="priority priority-${issue.priority}"><c:out value="${issue.priority.label}"/></span>
-    <span class="muted">Ticket <c:out value="${issue.trackingCode}"/></span>
+    <span class="ticket"><c:out value="${issue.trackingCode}"/>
+        <button type="button" class="secondary" data-copy="${fn:escapeXml(issue.trackingCode)}">Copy</button></span>
 </p>
 
 <div class="two-columns">
@@ -39,7 +40,7 @@
             <ol class="history">
                 <c:forEach var="entry" items="${detail.history}">
                     <li>
-                        <span class="muted"><c:out value="${entry.changedAt}"/></span>
+                        <span class="when"><c:out value="${entry.changedAt}"/></span>
                         <c:if test="${not empty entry.fromStatus}"><c:out value="${entry.fromStatus.label}"/> &rarr;</c:if>
                         <strong><c:out value="${entry.toStatus.label}"/></strong>
                         &middot; <c:out value="${entry.by}"/>
@@ -51,10 +52,10 @@
 
         <section class="panel">
             <h2>Comments</h2>
-            <c:if test="${empty detail.comments}"><p class="muted">No comment yet.</p></c:if>
+            <c:if test="${empty detail.comments}"><p class="muted">No comment yet. A short note helps the resident know what&rsquo;s happening.</p></c:if>
             <c:forEach var="comment" items="${detail.comments}">
                 <blockquote class="comment ${comment.internal ? 'internal' : ''}">
-                    <span class="muted"><c:out value="${comment.author}"/> &middot; <c:out value="${comment.createdAt}"/>
+                    <span class="meta"><c:out value="${comment.author}"/> &middot; <c:out value="${comment.createdAt}"/>
                         <c:if test="${comment.internal}"> &middot; internal</c:if></span>
                     <p class="pre"><c:out value="${comment.body}"/></p>
                 </blockquote>
@@ -69,7 +70,7 @@
                     <c:if test="${not empty errors.body}">
                         <span class="field-error"><c:out value="${errors.body}"/></span>
                     </c:if>
-                    <label class="choice"><input type="checkbox" name="internal"> Internal (staff only, hidden from the resident)</label>
+                    <label class="choice"><input type="checkbox" name="internal"> 🔒 Internal (staff only, hidden from the resident)</label>
                     <button type="submit">Add comment</button>
                 </form>
             </c:if>

@@ -2,7 +2,8 @@
 <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
 <c:set var="status" value="${requestScope['jakarta.servlet.error.status_code']}"/>
 
-<section class="panel narrow">
+<section class="panel narrow" style="text-align:center">
+    <div style="font-size:3rem" aria-hidden="true">${status == 404 ? '🧭' : status == 403 ? '🔒' : '🔧'}</div>
     <c:choose>
         <c:when test="${status == 400}">
             <h1>Bad request</h1>
@@ -33,7 +34,7 @@
             <p>An unexpected error occurred. It has been logged. Please try again later.</p>
         </c:otherwise>
     </c:choose>
-    <p><a href="${pageContext.request.contextPath}/">Back to the home page</a></p>
+    <a class="button" href="${pageContext.request.contextPath}/">Back to the home page</a>
 </section>
 
 <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>

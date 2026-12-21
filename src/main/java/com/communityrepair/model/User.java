@@ -76,4 +76,9 @@ public class User {
     public void setActive(boolean active) {
         this.active = active;
     }
+
+    /** The new value must already be a BCrypt hash (PasswordHasher), never the raw password. */
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
 }

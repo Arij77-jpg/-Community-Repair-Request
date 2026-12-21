@@ -1,10 +1,11 @@
 <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
 
-<h1>Accounts</h1>
+<div class="page-head"><div><h1>Accounts</h1><p class="muted">Who can log in. Accounts are disabled, never deleted, so the history stays readable.</p></div></div>
 
 <div class="two-columns">
     <section class="panel">
         <h2>All accounts</h2>
+        <div class="table-wrap">
         <table>
             <thead>
             <tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th></th></tr>
@@ -26,7 +27,7 @@
                                 <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}">
                                 <input type="hidden" name="userId" value="${account.id}">
                                 <input type="hidden" name="action" value="${account.active ? 'disable' : 'enable'}">
-                                <button type="submit" class="secondary">${account.active ? 'Disable' : 'Enable'}</button>
+                                <button type="submit" class="secondary small">${account.active ? 'Disable' : 'Enable'}</button>
                             </form>
                         </c:if>
                     </td>
@@ -34,6 +35,7 @@
             </c:forEach>
             </tbody>
         </table>
+        </div>
     </section>
 
     <section class="panel">
@@ -55,7 +57,7 @@
             </c:if>
 
             <label for="password">Password <span class="muted">(12 characters or more)</span></label>
-            <input id="password" name="password" type="password" maxlength="72" autocomplete="new-password">
+            <div class="password-field"><input id="password" name="password" type="password" maxlength="72" autocomplete="new-password"></div>
             <c:if test="${not empty errors.password}">
                 <span class="field-error"><c:out value="${errors.password}"/></span>
             </c:if>

@@ -33,6 +33,7 @@ same moment, exactly one must win (see [docs/design-note.md](docs/design-note.md
 | `/app/issues/detail?id=` | staff | Detail, reporter contact, full history, comments, and the actions the user may use |
 | `/app/admin/categories` | admin | List and create categories |
 | `/app/admin/accounts` | admin | List accounts, create a technician, disable or enable an account |
+| `/app/settings` | staff | Theme (light, dark, same as the device), text size, compact layout, fewer animations (saved in the browser); change my own password |
 
 ## Default test accounts (development only)
 

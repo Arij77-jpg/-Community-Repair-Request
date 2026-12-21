@@ -1,9 +1,15 @@
 <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
 
-<h1>All reported issues</h1>
-<p class="muted">Most urgent first, then oldest first. Personal details are never shown here.</p>
+<div class="page-head">
+    <div>
+        <h1>What&rsquo;s being fixed</h1>
+        <p class="muted">Every problem reported by residents. Most urgent first, then oldest first. Personal details are never shown here.</p>
+    </div>
+    <a class="button" href="${ctx}/report" style="margin:0">📣 Report a problem</a>
+</div>
 
 <form class="filters" method="get" action="${pageContext.request.contextPath}/issues">
+    <div class="field">
     <label for="status">Status</label>
     <select id="status" name="status">
         <option value="">All</option>
@@ -11,6 +17,8 @@
             <option value="${s}" ${selectedStatus == s ? 'selected' : ''}><c:out value="${s.label}"/></option>
         </c:forEach>
     </select>
+    </div>
+    <div class="field">
     <label for="category">Category</label>
     <select id="category" name="category">
         <option value="">All</option>
@@ -18,14 +26,16 @@
             <option value="${category.id}" ${selectedCategory == category.id ? 'selected' : ''}><c:out value="${category.name}"/></option>
         </c:forEach>
     </select>
-    <button type="submit">Filter</button>
+    </div>
+    <button type="submit">Apply filters</button>
 </form>
 
 <c:choose>
     <c:when test="${empty issues}">
-        <p class="muted">No issue matches these filters.</p>
+        <div class="empty"><span class="emoji">🌤️</span><strong>Nothing here</strong>No issue matches these filters. Try another status or category.</div>
     </c:when>
     <c:otherwise>
+        <div class="table-wrap">
         <table>
             <thead>
             <tr><th>Problem</th><th>Category</th><th>Location</th><th>Priority</th><th>Status</th><th>Age</th></tr>
@@ -43,6 +53,7 @@
             </c:forEach>
             </tbody>
         </table>
+        </div>
     </c:otherwise>
 </c:choose>
 

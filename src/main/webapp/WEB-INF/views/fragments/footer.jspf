@@ -1,4 +1,13 @@
 </main>
-<footer class="footer">Community Repair Requests &middot; Jakarta EE 11</footer>
+<footer class="footer">
+    <div class="footer-inner">
+        <span>🛠️ Community Repair &middot; run by volunteers, for the people who live here.</span>
+        <span>
+            <a href="${ctx}/report">Report a problem</a> &middot;
+            <a href="${ctx}/track">Follow a request</a>
+            <c:if test="${currentUser.loggedIn}"> &middot; <a href="${ctx}/app/settings">Settings</a></c:if>
+        </span>
+    </div>
+</footer>
 </body>
 </html>

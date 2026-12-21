@@ -2,47 +2,69 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<%-- The address the browser asked for (the JSP itself is reached by a forward), to highlight the menu. --%>
+<c:set var="here" value="${fn:substringAfter(requestScope['jakarta.servlet.forward.request_uri'], ctx)}"/>
+<c:set var="here" value="${here}${empty param.mine ? '' : '?mine'}"/>
+<c:set var="initial" value="${fn:toUpperCase(fn:substring(currentUser.fullName, 0, 1))}"/>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Community Repair Requests</title>
+    <meta name="color-scheme" content="light dark">
+    <title>Community Repair &middot; Fixing the neighbourhood together</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠️</text></svg>">
+    <script src="${ctx}/js/prefs.js"></script>
     <link rel="stylesheet" href="${ctx}/css/app.css">
+    <script src="${ctx}/js/app.js" defer></script>
 </head>
 <body>
 <header class="topbar">
-    <a class="brand" href="${ctx}/">Community Repair</a>
-    <nav>
-        <a href="${ctx}/report">Report</a>
-        <a href="${ctx}/track">Track</a>
-        <a href="${ctx}/issues">Public list</a>
-        <c:choose>
-            <c:when test="${currentUser.loggedIn}">
-                <span class="separator"></span>
-                <a href="${ctx}/app/dashboard">Dashboard</a>
-                <a href="${ctx}/app/issues">Issues</a>
-                <a href="${ctx}/app/issues?mine=1">My issues</a>
-                <c:if test="${currentUser.admin}">
-                    <a href="${ctx}/app/admin/categories">Categories</a>
-                    <a href="${ctx}/app/admin/accounts">Accounts</a>
-                </c:if>
-                <span class="who"><c:out value="${currentUser.fullName}"/> (<c:out value="${currentUser.role}"/>)</span>
-                <form class="inline" method="post" action="${ctx}/logout">
-                    <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}">
-                    <button type="submit" class="link">Log out</button>
-                </form>
-            </c:when>
-            <c:otherwise>
-                <a href="${ctx}/login">Staff login</a>
-            </c:otherwise>
-        </c:choose>
-    </nav>
+    <div class="topbar-inner">
+        <a class="brand" href="${ctx}/">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="M14.5 13.5a2.5 2.5 0 1 1-3.5 3.3L9 18.8"/></svg>
+            </span>
+            <span>Community Repair<small>Fixing the neighbourhood together</small></span>
+        </a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">☰ Menu</button>
+        <nav class="nav" id="main-nav">
+            <a href="${ctx}/report" class="${here == '/report' ? 'active' : ''}">Report</a>
+            <a href="${ctx}/track" class="${here == '/track' ? 'active' : ''}">Track</a>
+            <a href="${ctx}/issues" class="${here == '/issues' ? 'active' : ''}">Public list</a>
+            <c:choose>
+                <c:when test="${currentUser.loggedIn}">
+                    <span class="separator"></span>
+                    <a href="${ctx}/app/dashboard" class="${here == '/app/dashboard' ? 'active' : ''}">Dashboard</a>
+                    <a href="${ctx}/app/issues" class="${here == '/app/issues' or here == '/app/issues/detail' ? 'active' : ''}">Issues</a>
+                    <a href="${ctx}/app/issues?mine=1" class="${here == '/app/issues?mine' ? 'active' : ''}">My issues</a>
+                    <c:if test="${currentUser.admin}">
+                        <a href="${ctx}/app/admin/categories" class="${here == '/app/admin/categories' ? 'active' : ''}">Categories</a>
+                        <a href="${ctx}/app/admin/accounts" class="${here == '/app/admin/accounts' ? 'active' : ''}">Accounts</a>
+                    </c:if>
+                    <span class="separator"></span>
+                    <a class="user-chip ${here == '/app/settings' ? 'active' : ''}" href="${ctx}/app/settings" title="Settings">
+                        <span class="avatar" aria-hidden="true"><c:out value="${initial}"/></span>
+                        <span class="name"><c:out value="${currentUser.fullName}"/></span>
+                        <span aria-hidden="true">⚙</span>
+                    </a>
+                    <form class="inline" method="post" action="${ctx}/logout">
+                        <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}">
+                        <button type="submit" class="link">Log out</button>
+                    </form>
+                </c:when>
+                <c:otherwise>
+                    <span class="separator"></span>
+                    <a href="${ctx}/login" class="${here == '/login' ? 'active' : ''}">Staff login</a>
+                </c:otherwise>
+            </c:choose>
+        </nav>
+    </div>
 </header>
 <main class="container">
 <c:if test="${not empty flash}">
-    <p class="flash"><c:out value="${flash}"/></p>
+    <p class="flash" role="status"><c:out value="${flash}"/></p>
 </c:if>
 <c:if test="${not empty flashError}">
-    <p class="error-box"><c:out value="${flashError}"/></p>
+    <p class="error-box" role="alert"><c:out value="${flashError}"/></p>
 </c:if>

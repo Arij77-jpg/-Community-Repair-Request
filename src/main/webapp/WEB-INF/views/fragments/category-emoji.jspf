@@ -1,0 +1,11 @@
+<%-- Sets "emoji" for the category name in "catName". Unknown categories get a toolbox. --%>
+<c:set var="catLower" value="${fn:toLowerCase(catName)}"/>
+<c:choose>
+    <c:when test="${fn:contains(catLower, 'plumb') or fn:contains(catLower, 'water')}"><c:set var="emoji" value="🚰"/></c:when>
+    <c:when test="${fn:contains(catLower, 'light')}"><c:set var="emoji" value="💡"/></c:when>
+    <c:when test="${fn:contains(catLower, 'electric')}"><c:set var="emoji" value="⚡"/></c:when>
+    <c:when test="${fn:contains(catLower, 'road') or fn:contains(catLower, 'pavement')}"><c:set var="emoji" value="🚧"/></c:when>
+    <c:when test="${fn:contains(catLower, 'waste') or fn:contains(catLower, 'clean')}"><c:set var="emoji" value="♻️"/></c:when>
+    <c:when test="${fn:contains(catLower, 'park') or fn:contains(catLower, 'tree') or fn:contains(catLower, 'garden')}"><c:set var="emoji" value="🌳"/></c:when>
+    <c:otherwise><c:set var="emoji" value="🧰"/></c:otherwise>
+</c:choose>
