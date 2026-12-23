@@ -9,6 +9,7 @@ import {
   MapPin,
   Plus,
   Search,
+  Shield,
   Sparkles,
   Wrench,
   X,
@@ -22,6 +23,7 @@ interface NavbarProps {
   viewMode: ViewMode;
   onViewModeChange: (mode: ViewMode) => void;
   onOpenReport: () => void;
+  onOpenStaffConsole: () => void;
   notifications: NotificationItem[];
   onMarkAllRead: () => void;
   onNotificationClick: (item: NotificationItem) => void;
@@ -37,6 +39,7 @@ export function Navbar({
   viewMode,
   onViewModeChange,
   onOpenReport,
+  onOpenStaffConsole,
   notifications,
   onMarkAllRead,
   onNotificationClick,
@@ -195,6 +198,17 @@ export function Navbar({
             ) : (
               <LayoutGrid className="h-4.5 w-4.5" />
             )}
+          </button>
+
+          {/* Staff & Concurrency Console trigger */}
+          <button
+            type="button"
+            onClick={onOpenStaffConsole}
+            title="Staff Console & Concurrent Claim Demo"
+            className="inline-flex h-9.5 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-2.5 text-xs font-bold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-900 hover:text-white"
+          >
+            <Shield className="h-4 w-4" />
+            <span className="hidden xl:inline">Staff</span>
           </button>
 
           {/* Primary CTA */}

@@ -296,3 +296,32 @@ The full list of checks, and where each one happens, is in [docs/security.md](do
   (Flyway, Liquibase).
 - Dates in the API are formatted text in the server time zone, not ISO-8601.
 - No email or SMS notification: the resident follows the request with the ticket code.
+
+## Modern React Frontend (`frontend/`)
+
+Alongside the Jakarta EE server-rendered JSP interface, a next-generation **Civic Tech** React frontend lives in [`frontend/`](frontend/README.md), built with **React 19, TypeScript, Vite 6, Tailwind CSS v4, Framer Motion, and Lucide React**.
+
+### Run alongside WildFly (or standalone)
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. Vite proxies `/community-repair/api/*` to `http://localhost:8080/community-repair/api/*` (`frontend/vite.config.ts`). When WildFly is running, the navbar status badge switches from **Hub** to **Live** automatically.
+
+### Highlights
+
+- **Bento Grid Hub & Live Stats**: Glassmorphic navbar (`Ctrl K` search, `List ↔ Map` toggle, user profile pill with earned points), animated counters (`142+` fixed, `18h` response time, active volunteers).
+- **Interactive Feed & Before/After Slider**: Filter tabs (`All`, `Roads`, `Lighting`, `Parks`, `Urgent`, `Community Fix`) with Framer Motion `layoutId` sliding pill, spring **"Me Too"** confirmation button, draggable **Before / After** slider on repaired issues, and QR/WhatsApp **Share** modal.
+- **Delivery-Style Tracking & Verification**: 4-step progress bar (`Reported → Verified → In Progress → Repaired`) with team/ETA and neighbor verification (*"Yes, it's fixed!"* / *"Still broken"*).
+- **Interactive Map View & Heatmap**: Full-width stylized map with pulsing color-coded pins and toggleable heatmap density overlay.
+- **Smart Anti-Duplicate Report Drawer**: Drag-and-drop photo preview, mini-map pin picker, Community Fix volunteer event mode, and duplicate detection prompting *"Me Too"*.
+- **Staff & Concurrency Console (`Staff` button)**: Real session login (`POST /api/auth/login` + `X-CSRF-Token`), staff queue management, REST HTTP trace log, and an interactive **2-technician Concurrent Claim race-condition demo**.
+
+## Continuous Integration
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and pull request to `main`:
+- **Backend**: `mvn -B test` (JDK 21)
+- **Frontend**: `npm ci && npm run build` (Node 22)

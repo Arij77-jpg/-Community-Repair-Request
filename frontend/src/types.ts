@@ -184,3 +184,33 @@ export interface BackendTrackingDto {
     createdAt: string;
   }>;
 }
+
+export type StaffRole = 'TECHNICIAN' | 'ADMIN';
+
+export interface BackendSessionDto {
+  username: string;
+  fullName: string;
+  role: StaffRole;
+  csrfToken: string;
+}
+
+export interface BackendStaffIssueDto {
+  id: number;
+  trackingCode: string;
+  title: string;
+  description: string;
+  category: string;
+  location: string;
+  priority: Priority;
+  status: BackendStatus;
+  reporterName: string | null;
+  reporterContact: string | null;
+  claimedById: number | null;
+  claimedByName: string | null;
+  reportedAt: string;
+  age: string;
+  claimedAt: string | null;
+  version: number;
+  claimable: boolean;
+}
+

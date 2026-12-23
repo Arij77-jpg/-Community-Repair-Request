@@ -38,6 +38,7 @@ import { ReportDrawer } from './components/ReportDrawer';
 import { IssueDetailDrawer } from './components/IssueDetailDrawer';
 import { ShareModal } from './components/ShareModal';
 import { ProfileImpactModal } from './components/ProfileImpactModal';
+import { StaffConsoleModal } from './components/StaffConsoleModal';
 
 const PRIORITY_RANK = { URGENT: 4, HIGH: 3, MEDIUM: 2, LOW: 1 };
 
@@ -70,6 +71,7 @@ export default function App() {
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
   const [shareIssue, setShareIssue] = useState<RepairIssue | null>(null);
   const [activeProfile, setActiveProfile] = useState<Contributor | null>(null);
+  const [staffOpen, setStaffOpen] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
 
@@ -449,6 +451,7 @@ export default function App() {
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         onOpenReport={() => setReportOpen(true)}
+        onOpenStaffConsole={() => setStaffOpen(true)}
         notifications={notifications}
         onMarkAllRead={() =>
           setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))
@@ -597,6 +600,13 @@ export default function App() {
       <ProfileImpactModal
         profile={activeProfile}
         onClose={() => setActiveProfile(null)}
+      />
+
+      {/* Staff & Concurrency Console (Session Login + CSRF + Atomic Claim Demo) */}
+      <StaffConsoleModal
+        open={staffOpen}
+        isLiveApi={isLiveApi}
+        onClose={() => setStaffOpen(false)}
       />
 
       {/* Floating Toast Notification */}
