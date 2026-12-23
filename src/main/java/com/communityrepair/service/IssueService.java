@@ -4,6 +4,7 @@ import com.communityrepair.dto.CommentDto;
 import com.communityrepair.dto.HistoryEntryDto;
 import com.communityrepair.dto.IssueDetailDto;
 import com.communityrepair.dto.PublicIssueDto;
+import com.communityrepair.dto.PublicStatsDto;
 import com.communityrepair.dto.ReportForm;
 import com.communityrepair.dto.StaffIssueDto;
 import com.communityrepair.dto.TrackingDto;
@@ -114,6 +115,15 @@ public class IssueService {
     public List<PublicIssueDto> listPublic(IssueStatus status, Long categoryId) {
         Instant now = clock.instant();
         return issues.search(status, categoryId, null).stream().map(i -> PublicIssueDto.from(i, now)).toList();
+    }
+
+    /** The figures on the home page. Rejected reports are not counted. */
+    public PublicStatsDto publicStats() {
+        Map<IssueStatus, Long> n = issues.countByStatus();
+        return new PublicStatsDto(
+                n.getOrDefault(OPEN, 0L),
+                n.getOrDefault(CLAIMED, 0L) + n.getOrDefault(IN_PROGRESS, 0L),
+                n.getOrDefault(RESOLVED, 0L) + n.getOrDefault(CLOSED, 0L));
     }
 
     // ================================================================ staff side: reads

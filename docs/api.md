@@ -44,7 +44,7 @@ Every error has the same shape, and no error body ever contains a stack trace:
 | Code | When | Thrown as |
 |---|---|---|
 | 400 | Bean Validation failed, a business input is wrong (unknown category, inactive category, not a technician), malformed JSON, unknown enum value | `ValidationFailedException`, `InvalidInputException`, JSON-B error |
-| 401 | Not logged in, or wrong username or password. The message is the same whether the username or the password is wrong. | `NotAuthenticatedException` |
+| 401 | Not logged in, or wrong username or password. The message is the same whether the username or the password is wrong. Also sent once, with the session ended, when an admin has disabled the account. | `NotAuthenticatedException`, `ActiveAccountFilter` |
 | 403 | Wrong role. Or **not yours**: a technician tries to change an issue held by someone else. Or the CSRF header is missing or wrong. | `AccessDeniedException`, `CsrfFilter` |
 | 404 | No such issue or ticket code, a non-numeric id, an unknown path | `NotFoundException`, JAX-RS |
 | 409 | **Already taken**: the claim was lost or the issue is already held. Also: the move is not allowed from the current status, or the issue changed since `version`. | `IssueAlreadyClaimedException`, `InvalidStatusChangeException`, `ConcurrentChangeException` |

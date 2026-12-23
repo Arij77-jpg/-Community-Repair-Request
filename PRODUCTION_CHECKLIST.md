@@ -7,7 +7,8 @@ Production test environment:
 - The WAR built with `mvn clean package -Pprod`.
 - JDK 25.
 
-Date of the run: 2026-12-20.
+Date of the run: 2026-12-20. Items 4 and 11 were run again on 2026-12-23 with the current version: 46 passed
+on PostgreSQL, 0 ERROR lines, and the category and disabled-account flows checked over HTTPS.
 
 | # | Item | Status | How it is done / evidence |
 |---|---|---|---|
@@ -21,7 +22,7 @@ Date of the run: 2026-12-20.
 | 8 | Error pages do not expose stack traces | ✅ | `error.jsp` handles 400, 403, 404, 405, 500 and `Throwable`. API errors use the JSON body from `ServiceExceptionMapper` and `UnexpectedExceptionMapper`: a 500 says only "An unexpected error occurred." (`IssueResourceRestTest.anUnexpectedErrorIs500WithAGenericMessage`). |
 | 9 | Default test accounts are documented and disabled or changed for production | ✅ | The test accounts (`admin`, `tech1`, `tech2` with `*-test-pass`) are documented in the README and are only created when `REPAIR_SEED_DEMO_DATA` is not `false`. Production sets it to `false`. Checked: logging in with `tech1-test-pass` returns 401. The real accounts are one admin from the environment, plus technicians created by that admin. |
 | 10 | The database backup and restore steps are written down | ✅ | See below. Tested on 2026-12-20: dump, restore into a new database, the row counts matched. |
-| 11 | `mvn clean package` from a clean checkout; `mvn test` passes | ✅ | 91 tests, 0 failures. |
+| 11 | `mvn clean package` from a clean checkout; `mvn test` passes | ✅ | 107 tests, 0 failures. |
 | 12 | Demo data off in production | ✅ | Server log: `Demo data disabled by REPAIR_SEED_DEMO_DATA=false`. |
 | 13 | After the first start, remove `REPAIR_ADMIN_PASSWORD` from the environment | ✅ | The restart test ran without this variable. The admin is only created when the user table is empty, so a restart never creates it again. |
 

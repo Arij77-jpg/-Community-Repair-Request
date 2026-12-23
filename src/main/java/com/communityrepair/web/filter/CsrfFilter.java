@@ -27,7 +27,7 @@ import java.util.Base64;
  * abuse. Every logged-in session has a token, because both logins call rotateToken().
  * POST /api/auth/login is exempt: the client has no token before it logs in.
  *
- * Mapped to /* in web.xml. Static files (/css/*) are skipped.
+ * Mapped to /* in web.xml. Static files (/css/*, /js/*) are skipped.
  */
 public class CsrfFilter extends HttpFilter {
 
@@ -41,7 +41,7 @@ public class CsrfFilter extends HttpFilter {
     protected void doFilter(HttpServletRequest req, HttpServletResponse resp, FilterChain chain)
             throws IOException, ServletException {
         String path = req.getRequestURI().substring(req.getContextPath().length());
-        if (path.startsWith("/css/")) {
+        if (path.startsWith("/css/") || path.startsWith("/js/")) {
             chain.doFilter(req, resp);
             return;
         }

@@ -43,4 +43,9 @@ public class AuthService {
         }
         return Optional.of(user);
     }
+
+    /** Is this account still allowed in? Asked on every logged-in request by ActiveAccountFilter. */
+    public boolean isActive(Long userId) {
+        return users.findById(userId).map(User::isActive).orElse(false);
+    }
 }

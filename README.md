@@ -23,15 +23,15 @@ same moment, exactly one must win (see [docs/design-note.md](docs/design-note.md
 
 | Path | Who | What |
 |------|-----|------|
-| `/` | everybody | Home page |
+| `/` | everybody | Home page, with the real number of issues waiting, being repaired and repaired |
 | `/report` | everybody | Report form; ends on the tracking page with the ticket code |
 | `/track?code=CR-XXXX-XXXX` | everybody | Tracking: status, history, public comments. No reporter data, no staff names, no internal comments |
-| `/issues` | everybody | Public list, filtered by status and category, most urgent then oldest first |
+| `/issues` | everybody | Public list as cards, filtered by status and category, most urgent then oldest first, with a quick search in the page |
 | `/login`, `/logout` | staff | Session login (POST), logout (POST) |
 | `/app/dashboard` | staff | Number of issues per status |
 | `/app/issues` (`?mine=1`) | staff | Staff list with a Claim button on every open issue |
 | `/app/issues/detail?id=` | staff | Detail, reporter contact, full history, comments, and the actions the user may use |
-| `/app/admin/categories` | admin | List and create categories |
+| `/app/admin/categories` | admin | List, create, edit, disable and enable categories. A disabled one leaves the report form; the last active one cannot be disabled |
 | `/app/admin/accounts` | admin | List accounts, create a technician, disable or enable an account |
 | `/app/settings` | staff | Theme (light, dark, same as the device), text size, compact layout, fewer animations (saved in the browser); change my own password |
 
@@ -201,7 +201,7 @@ terminates TLS.
 mvn test
 ```
 
-91 tests, all passing.
+107 tests, all passing.
 
 | Test class | What it protects |
 |------------|------------------|
@@ -211,10 +211,11 @@ mvn test
 | `IssueServiceTest` | Issue rules with mocked repositories: reporting, each claim outcome, "not yours", allowed status moves, stale versions, optimistic-lock conflicts, admin-only actions, and no private data on the tracking page. |
 | `TrackingCodeGeneratorTest` | Ticket codes have the `CR-XXXX-XXXX` format, no confusable characters, and do not repeat. |
 | `CategoryRepositoryH2Test` | The category and user queries on H2, named parameters bind, and the unique constraint on the category name exists. |
-| `CategoryServiceTest` | Category rules with a mocked repository: admin only, duplicate names refused, input trimmed. |
-| `AuthServiceTest` | The login decision: right password, wrong password, unknown user, disabled account, blank input. |
+| `CategoryServiceTest` | Category rules with a mocked repository: admin only, duplicate names refused on create and on rename, input trimmed, the last active category cannot be disabled. |
+| `AuthServiceTest` | The login decision: right password, wrong password, unknown user, disabled account, blank input; and whether an account is still active. |
+| `ActiveAccountFilterTest` | A session opened before its account was disabled is ended at its next request: redirect to the login page on the web, 401 on the API. |
 | `PasswordHasherTest` | Passwords are stored as salted BCrypt hashes with a cost of at least 10. |
-| `UserServiceTest` | Account management with a mocked repository: admin only, a taken username refused, the password stored as a BCrypt hash, an admin cannot disable their own account. |
+| `UserServiceTest` | Account management with a mocked repository: admin only, a taken username refused, the password stored as a BCrypt hash, an admin cannot disable their own account; changing your own password needs the current one. |
 | `PostgresSchemaScriptTest` | The committed `db/schema-postgresql.sql` is exactly what Hibernate generates from the entities today, so the production schema (`validate`) cannot drift from the code. |
 
 ## API
@@ -275,6 +276,8 @@ The full list of checks, and where each one happens, is in [docs/security.md](do
   `session.invalidate()`.
 - `AuthFilter` guards `/app/*` (login) and `/app/admin/*` (ADMIN). The services check the role again, so the
   REST path cannot bypass it.
+- Disabled account: `ActiveAccountFilter` asks the database on every logged-in request and ends the session
+  at once. The trade-off is one primary-key lookup per staff request.
 - "Not yours": `IssueService` lets only the technician holding an issue (or an admin) change its status or
   comment on it; anybody else gets 403.
 - `CsrfFilter`: every form, the public report form included, carries a per-session token; a POST without
@@ -289,7 +292,6 @@ The full list of checks, and where each one happens, is in [docs/security.md](do
 ## Known limitations
 
 - No login attempt limit or lockout: a reverse proxy should rate-limit `/login` and `/api/auth/login`.
-- A disabled account cannot log in again, but a session it already has lasts until it times out (30 min).
 - No password reset and no account deletion (the history points to the accounts): an admin disables an
   account and creates a new one.
 - Schema changes are a new `db/schema-postgresql.sql` applied by hand; there is no migration tool
@@ -297,31 +299,7 @@ The full list of checks, and where each one happens, is in [docs/security.md](do
 - Dates in the API are formatted text in the server time zone, not ISO-8601.
 - No email or SMS notification: the resident follows the request with the ticket code.
 
-## Modern React Frontend (`frontend/`)
+## Continuous integration
 
-Alongside the Jakarta EE server-rendered JSP interface, a next-generation **Civic Tech** React frontend lives in [`frontend/`](frontend/README.md), built with **React 19, TypeScript, Vite 6, Tailwind CSS v4, Framer Motion, and Lucide React**.
-
-### Run alongside WildFly (or standalone)
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Open http://localhost:5173. Vite proxies `/community-repair/api/*` to `http://localhost:8080/community-repair/api/*` (`frontend/vite.config.ts`). When WildFly is running, the navbar status badge switches from **Hub** to **Live** automatically.
-
-### Highlights
-
-- **Bento Grid Hub & Live Stats**: Glassmorphic navbar (`Ctrl K` search, `List ↔ Map` toggle, user profile pill with earned points), animated counters (`142+` fixed, `18h` response time, active volunteers).
-- **Interactive Feed & Before/After Slider**: Filter tabs (`All`, `Roads`, `Lighting`, `Parks`, `Urgent`, `Community Fix`) with Framer Motion `layoutId` sliding pill, spring **"Me Too"** confirmation button, draggable **Before / After** slider on repaired issues, and QR/WhatsApp **Share** modal.
-- **Delivery-Style Tracking & Verification**: 4-step progress bar (`Reported → Verified → In Progress → Repaired`) with team/ETA and neighbor verification (*"Yes, it's fixed!"* / *"Still broken"*).
-- **Interactive Map View & Heatmap**: Full-width stylized map with pulsing color-coded pins and toggleable heatmap density overlay.
-- **Smart Anti-Duplicate Report Drawer**: Drag-and-drop photo preview, mini-map pin picker, Community Fix volunteer event mode, and duplicate detection prompting *"Me Too"*.
-- **Staff & Concurrency Console (`Staff` button)**: Real session login (`POST /api/auth/login` + `X-CSRF-Token`), staff queue management, REST HTTP trace log, and an interactive **2-technician Concurrent Claim race-condition demo**.
-
-## Continuous Integration
-
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and pull request to `main`:
-- **Backend**: `mvn -B test` (JDK 21)
-- **Frontend**: `npm ci && npm run build` (Node 22)
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `mvn clean package` (build and all tests, JDK 21)
+on every push and pull request to `main`.

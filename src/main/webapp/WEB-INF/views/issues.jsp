@@ -8,7 +8,7 @@
     <a class="button" href="${ctx}/report" style="margin:0">📣 Report a problem</a>
 </div>
 
-<form class="filters" method="get" action="${pageContext.request.contextPath}/issues">
+<form class="filters" method="get" action="${ctx}/issues">
     <div class="field">
     <label for="status">Status</label>
     <select id="status" name="status">
@@ -35,25 +35,29 @@
         <div class="empty"><span class="emoji">🌤️</span><strong>Nothing here</strong>No issue matches these filters. Try another status or category.</div>
     </c:when>
     <c:otherwise>
-        <div class="table-wrap">
-        <table>
-            <thead>
-            <tr><th>Problem</th><th>Category</th><th>Location</th><th>Priority</th><th>Status</th><th>Age</th></tr>
-            </thead>
-            <tbody>
-            <c:forEach var="issue" items="${issues}">
-                <tr>
-                    <td><c:out value="${issue.title}"/></td>
-                    <td><c:out value="${issue.category}"/></td>
-                    <td><c:out value="${issue.location}"/></td>
-                    <td><span class="priority priority-${issue.priority}"><c:out value="${issue.priority.label}"/></span></td>
-                    <td><span class="status status-${issue.status}"><c:out value="${issue.status.label}"/></span></td>
-                    <td><c:out value="${issue.age}"/></td>
-                </tr>
-            </c:forEach>
-            </tbody>
-        </table>
+        <div class="quick-search" data-quick-search hidden>
+            <label for="quick">Search in this list</label>
+            <input id="quick" type="text" placeholder="A street, a problem&hellip;" autocomplete="off">
         </div>
+        <ul class="cards issue-cards">
+            <c:forEach var="issue" items="${issues}">
+                <c:set var="catName" value="${issue.category}"/>
+                <%@ include file="/WEB-INF/views/fragments/category-emoji.jspf" %>
+                <li class="card" data-searchable>
+                    <div class="card-top">
+                        <span class="emoji" aria-hidden="true">${emoji}</span>
+                        <span class="status status-${issue.status}"><c:out value="${issue.status.label}"/></span>
+                    </div>
+                    <strong><c:out value="${issue.title}"/></strong>
+                    <span class="muted">📍 <c:out value="${issue.location}"/></span>
+                    <div class="card-bottom">
+                        <span class="priority priority-${issue.priority}"><c:out value="${issue.priority.label}"/></span>
+                        <span class="muted small"><c:out value="${issue.category}"/> &middot; <c:out value="${issue.age}"/></span>
+                    </div>
+                </li>
+            </c:forEach>
+        </ul>
+        <p class="muted" data-no-match role="status" hidden>Nothing in this list matches your search.</p>
     </c:otherwise>
 </c:choose>
 

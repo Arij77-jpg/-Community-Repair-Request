@@ -16,6 +16,12 @@
     <span class="hero-art" aria-hidden="true">🛠️</span>
 </section>
 
+<ul class="stats" aria-label="Where things stand">
+    <li><span class="count" data-count>${stats.waiting}</span><span class="muted">waiting for a technician</span></li>
+    <li><span class="count" data-count>${stats.inProgress}</span><span class="muted">being repaired</span></li>
+    <li><span class="count" data-count>${stats.repaired}</span><span class="muted">repaired</span></li>
+</ul>
+
 <h2>How it works</h2>
 <ol class="steps">
     <li><strong>Tell us what&rsquo;s wrong</strong><span>Where it is, what you saw, how urgent it feels.</span></li>

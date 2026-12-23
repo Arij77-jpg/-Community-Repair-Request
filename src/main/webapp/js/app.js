@@ -63,6 +63,38 @@
         update();
     });
 
+    // Home page: the figures count up from 0 (the real value is already in the page)
+    var calm = root.getAttribute('data-motion') === 'reduce'
+        || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelectorAll('[data-count]').forEach(function (el) {
+        var target = parseInt(el.textContent, 10);
+        if (calm || !target) return;
+        var start = null;
+        function tick(now) {
+            if (start === null) start = now;
+            var done = Math.min((now - start) / 700, 1);
+            el.textContent = Math.round(target * done);
+            if (done < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    });
+
+    // Public list: filter the cards already on the page while typing
+    var quick = document.querySelector('[data-quick-search]');
+    if (quick) {
+        quick.hidden = false;
+        var noMatch = document.querySelector('[data-no-match]');
+        quick.querySelector('input').addEventListener('input', function (event) {
+            var wanted = event.target.value.trim().toLowerCase();
+            var shown = 0;
+            document.querySelectorAll('[data-searchable]').forEach(function (card) {
+                card.hidden = card.textContent.toLowerCase().indexOf(wanted) === -1;
+                if (!card.hidden) shown++;
+            });
+            noMatch.hidden = shown > 0;
+        });
+    }
+
     // Copy a ticket code
     document.querySelectorAll('[data-copy]').forEach(function (button) {
         button.addEventListener('click', function () {

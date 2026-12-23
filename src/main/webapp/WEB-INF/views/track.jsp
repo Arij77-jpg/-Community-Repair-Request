@@ -29,6 +29,20 @@
             <span class="status status-${tracking.issue.status}"><c:out value="${tracking.issue.status.label}"/></span>
             <span class="priority priority-${tracking.issue.priority}"><c:out value="${tracking.issue.priority.label}"/></span>
         </p>
+        <c:choose>
+            <c:when test="${tracking.issue.status == 'REJECTED'}">
+                <p class="muted">The association could not take this request. The history below says why.</p>
+            </c:when>
+            <c:otherwise>
+                <c:set var="step" value="${tracking.issue.status == 'OPEN' ? 1 : tracking.issue.status == 'CLAIMED' ? 2
+                        : tracking.issue.status == 'IN_PROGRESS' ? 3 : 4}"/>
+                <ol class="progress" aria-label="Progress of the repair">
+                    <c:forEach var="label" items="Reported,Taken by a technician,Work in progress,Repaired" varStatus="s">
+                        <li class="${s.count <= step ? 'done' : ''}" ${s.count == step ? 'aria-current="step"' : ''}><c:out value="${label}"/></li>
+                    </c:forEach>
+                </ol>
+            </c:otherwise>
+        </c:choose>
         <dl class="facts">
             <dt>Category</dt><dd><c:out value="${tracking.issue.category}"/></dd>
             <dt>Location</dt><dd><c:out value="${tracking.issue.location}"/></dd>

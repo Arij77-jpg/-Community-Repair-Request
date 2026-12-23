@@ -8,6 +8,9 @@
     <c:if test="${param.loggedOut == '1'}">
         <p class="flash" role="status">You have been logged out. See you soon!</p>
     </c:if>
+    <c:if test="${param.disabled == '1'}">
+        <p class="error-box" role="alert">This account has been disabled. Ask an administrator if this is a mistake.</p>
+    </c:if>
     <c:if test="${not empty loginError}">
         <p class="error-box" role="alert"><c:out value="${loginError}"/></p>
     </c:if>

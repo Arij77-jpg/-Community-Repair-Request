@@ -371,4 +371,13 @@ class IssueServiceTest {
         currentUser.login(admin);
         assertTrue(service.detail(5L).canRelease());
     }
+
+    @Test
+    void publicStatsGroupTheStatusesAndLeaveOutRejectedReports() {
+        when(issues.countByStatus()).thenReturn(java.util.Map.of(
+                IssueStatus.OPEN, 4L, IssueStatus.CLAIMED, 1L, IssueStatus.IN_PROGRESS, 2L,
+                IssueStatus.CLOSED, 5L, IssueStatus.REJECTED, 9L));
+
+        assertEquals(new com.communityrepair.dto.PublicStatsDto(4, 3, 5), service.publicStats());
+    }
 }

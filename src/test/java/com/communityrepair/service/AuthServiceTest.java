@@ -12,6 +12,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
@@ -80,5 +81,17 @@ class AuthServiceTest {
         assertTrue(service.authenticate("", "x").isEmpty());
         assertTrue(service.authenticate("tech1", "").isEmpty());
         assertTrue(service.authenticate(null, null).isEmpty());
+    }
+
+    @Test
+    void anAccountIsActiveUntilItIsDisabledOrMissing() {
+        User user = tech1();
+        when(users.findById(10L)).thenReturn(Optional.of(user));
+        when(users.findById(99L)).thenReturn(Optional.empty());
+
+        assertTrue(service.isActive(10L));
+        user.setActive(false);
+        assertFalse(service.isActive(10L));
+        assertFalse(service.isActive(99L));
     }
 }

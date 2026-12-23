@@ -6,7 +6,8 @@ Each check below happens on the server. Hiding a button in a JSP never protects 
 |---|---|---|
 | Stolen password database | BCrypt with cost 12 and a random salt per password | `PasswordHasher` |
 | Guessing which usernames exist | The same message for every failed login, and the same time: an unknown user is still checked against a dummy hash | `AuthService.authenticate` |
-| Disabled account | `active = false` is refused at login | `AuthService.authenticate`, `UserService.setActive` |
+| Disabled account | `active = false` is refused at login, and a session already open is ended at its next request (web: login page, API: 401) | `AuthService.authenticate`, `ActiveAccountFilter` |
+| Changing a password on a session left open | The current password is asked again | `UserService.changeOwnPassword` |
 | Session fixation | New session id at login (`changeSessionId()`), web and API | `LoginServlet`, `AuthResource.login` |
 | Session left open | Logout is a POST, `session.invalidate()`, 30 min timeout | `LogoutServlet`, `AuthResource.logout`, `web.xml` |
 | Cookie theft | `HttpOnly`; `Secure` in production (`REPAIR_SECURE_COOKIE=true`, HTTPS); cookies only, no `;jsessionid` in URLs | `web.xml`, `SessionCookieSetup` |
@@ -31,5 +32,5 @@ Each check below happens on the server. Hiding a button in a JSP never protects 
 ## Known gaps
 
 - Login has no attempt limit or lockout. A reverse proxy should rate-limit `/login` and `/api/auth/login`.
-- A disabled account cannot log in again, but a session it already has stays valid until it times out (30 minutes).
-- No password reset. An admin can disable an account and create a new one.
+- Changing a password does not end the other open sessions of that account.
+- No reset of a forgotten password. An admin can disable an account and create a new one.

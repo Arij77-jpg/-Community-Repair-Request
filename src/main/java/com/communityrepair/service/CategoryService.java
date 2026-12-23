@@ -39,7 +39,7 @@ public class CategoryService {
     }
 
     public Category get(Long id) {
-        return categories.findById(id)
+        return Optional.ofNullable(id).flatMap(categories::findById)
                 .orElseThrow(() -> new NotFoundException("Category " + id + " does not exist."));
     }
 
@@ -74,7 +74,41 @@ public class CategoryService {
         if (categories.existsByName(cleanName)) {
             throw new AlreadyExistsException("A category named \"" + cleanName + "\" already exists.");
         }
-        String cleanDescription = (description == null || description.isBlank()) ? null : description.trim();
-        return categories.save(new Category(cleanName, cleanDescription));
+        return categories.save(new Category(cleanName, blankToNull(description)));
+    }
+
+    /** Renames or describes a category. Its issues keep pointing to it, so they show the new name. */
+    @Transactional
+    public Category update(Long id, String name, String description) {
+        currentUser.requireRole(Role.ADMIN);
+        Category category = get(id);
+        String cleanName = name.trim();
+        // The category itself may keep its name, or only change its case.
+        boolean taken = categories.findByName(cleanName).filter(other -> !other.getId().equals(id)).isPresent();
+        if (taken) {
+            throw new AlreadyExistsException("A category named \"" + cleanName + "\" already exists.");
+        }
+        category.update(cleanName, blankToNull(description));
+        return category;
+    }
+
+    /**
+     * Disables or enables a category. A disabled one disappears from the report form but is never
+     * deleted, because existing issues point to it. The last active one stays: without it, residents
+     * could not report anything.
+     */
+    @Transactional
+    public void setActive(Long id, boolean active) {
+        currentUser.requireRole(Role.ADMIN);
+        Category category = get(id);
+        if (!active && category.isActive() && categories.findActive().size() == 1) {
+            throw new InvalidInputException("categoryId",
+                    "This is the last active category. Residents need at least one to report a problem.");
+        }
+        category.setActive(active);
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

@@ -53,4 +53,9 @@ public class Category {
     public void setActive(boolean active) {
         this.active = active;
     }
+
+    public void update(String name, String description) {
+        this.name = name;
+        this.description = description;
+    }
 }

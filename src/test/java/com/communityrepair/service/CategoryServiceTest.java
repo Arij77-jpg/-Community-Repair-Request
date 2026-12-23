@@ -12,11 +12,15 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
+import static com.communityrepair.testsupport.TestData.category;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -85,5 +89,71 @@ class CategoryServiceTest {
         when(categories.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(NotFoundException.class, () -> service.get(99L));
+    }
+
+    @Test
+    void adminRenamesACategory() {
+        Category plumbing = category(1, "Plumbing");
+        when(categories.findById(1L)).thenReturn(Optional.of(plumbing));
+        when(categories.findByName("Water")).thenReturn(Optional.empty());
+
+        service.update(1L, " Water ", " Leaks ");
+
+        assertEquals("Water", plumbing.getName());
+        assertEquals("Leaks", plumbing.getDescription());
+        verify(currentUser).requireRole(Role.ADMIN);
+    }
+
+    @Test
+    void aCategoryMayKeepItsOwnName() {
+        Category plumbing = category(1, "Plumbing");
+        when(categories.findById(1L)).thenReturn(Optional.of(plumbing));
+        when(categories.findByName("PLUMBING")).thenReturn(Optional.of(plumbing));
+
+        service.update(1L, "PLUMBING", null);
+
+        assertEquals("PLUMBING", plumbing.getName());
+    }
+
+    @Test
+    void renamingToAnotherCategorysNameIsRefused() {
+        Category plumbing = category(1, "Plumbing");
+        when(categories.findById(1L)).thenReturn(Optional.of(plumbing));
+        when(categories.findByName("Roads")).thenReturn(Optional.of(category(2, "Roads")));
+
+        assertThrows(AlreadyExistsException.class, () -> service.update(1L, "Roads", null));
+        assertEquals("Plumbing", plumbing.getName());
+    }
+
+    @Test
+    void adminDisablesAndEnablesACategory() {
+        Category plumbing = category(1, "Plumbing");
+        when(categories.findById(1L)).thenReturn(Optional.of(plumbing));
+        when(categories.findActive()).thenReturn(List.of(plumbing, category(2, "Roads")));
+
+        service.setActive(1L, false);
+        assertFalse(plumbing.isActive());
+
+        service.setActive(1L, true);
+        assertTrue(plumbing.isActive());
+    }
+
+    @Test
+    void theLastActiveCategoryCannotBeDisabled() {
+        Category plumbing = category(1, "Plumbing");
+        when(categories.findById(1L)).thenReturn(Optional.of(plumbing));
+        when(categories.findActive()).thenReturn(List.of(plumbing));
+
+        assertThrows(InvalidInputException.class, () -> service.setActive(1L, false));
+        assertTrue(plumbing.isActive());
+    }
+
+    @Test
+    void technicianCannotEditOrDisableACategory() {
+        doThrow(new AccessDeniedException("no")).when(currentUser).requireRole(Role.ADMIN);
+
+        assertThrows(AccessDeniedException.class, () -> service.update(1L, "Water", null));
+        assertThrows(AccessDeniedException.class, () -> service.setActive(1L, false));
+        verify(categories, never()).findById(any());
     }
 }
