@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import {
   ArrowRight,
   Award,
+  ChevronRight,
   Search,
   Sparkles,
   Trophy,
@@ -11,9 +12,13 @@ import type { Contributor } from '../types';
 
 interface LeaderboardCardProps {
   contributors: Contributor[];
+  onSelectHero: (person: Contributor) => void;
 }
 
-export function LeaderboardCard({ contributors }: LeaderboardCardProps) {
+export function LeaderboardCard({
+  contributors,
+  onSelectHero,
+}: LeaderboardCardProps) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -28,10 +33,10 @@ export function LeaderboardCard({ contributors }: LeaderboardCardProps) {
           </span>
           <div>
             <h2 className="font-display text-sm font-bold text-slate-900">
-              Top Contributors
+              Neighborhood Heroes
             </h2>
             <p className="text-[11px] font-medium text-slate-500">
-              Most helpful neighbors this month
+              Tap a hero to view badges &amp; impact
             </p>
           </div>
         </div>
@@ -40,55 +45,57 @@ export function LeaderboardCard({ contributors }: LeaderboardCardProps) {
         </span>
       </div>
 
-      <ul className="space-y-2.5">
+      <ul className="space-y-2">
         {contributors.map((person, idx) => (
-          <li
-            key={person.id}
-            className="flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-slate-50"
-          >
-            {/* Rank badge */}
-            <div
-              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold text-white shadow-2xs bg-gradient-to-br ${
-                idx === 0
-                  ? 'from-amber-400 to-orange-500'
-                  : idx === 1
-                    ? 'from-slate-400 to-slate-600'
-                    : idx === 2
-                      ? 'from-amber-600 to-amber-800'
-                      : 'from-blue-500 to-blue-600'
-              }`}
+          <li key={person.id}>
+            <button
+              type="button"
+              onClick={() => onSelectHero(person)}
+              className="group flex w-full cursor-pointer items-center gap-3 rounded-2xl p-2 text-left transition-all hover:bg-slate-50 hover:ring-1 hover:ring-slate-200/80"
             >
-              {idx + 1}
-            </div>
+              {/* Rank badge */}
+              <div
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-[11px] font-extrabold text-white shadow-2xs ${
+                  idx === 0
+                    ? 'from-amber-400 to-orange-500'
+                    : idx === 1
+                      ? 'from-slate-400 to-slate-600'
+                      : idx === 2
+                        ? 'from-amber-600 to-amber-800'
+                        : 'from-blue-500 to-blue-600'
+                }`}
+              >
+                {idx + 1}
+              </div>
 
-            <img
-              src={person.avatarUrl}
-              alt={person.name}
-              className="h-9 w-9 shrink-0 rounded-xl border border-slate-200 bg-slate-100 object-cover"
-            />
+              <img
+                src={person.avatarUrl}
+                alt={person.name}
+                className="h-9.5 w-9.5 shrink-0 rounded-xl border border-slate-200 bg-slate-100 object-cover transition-transform group-hover:scale-105"
+              />
 
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <p className="truncate text-xs font-bold text-slate-900">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-bold text-slate-900 group-hover:text-blue-600">
                   {person.name}
                 </p>
+                <div className="mt-0.5 flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 group-hover:bg-blue-50 group-hover:text-blue-700">
+                    <Award className="h-2.5 w-2.5 text-amber-500" />
+                    {person.badge}
+                  </span>
+                </div>
               </div>
-              <div className="mt-0.5 flex items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
-                  <Award className="h-2.5 w-2.5 text-blue-500" />
-                  {person.badge}
-                </span>
-              </div>
-            </div>
 
-            <div className="shrink-0 text-right">
-              <div className="font-display text-sm font-extrabold text-slate-900 tabular-nums">
-                {person.reportsCount}
+              <div className="flex shrink-0 items-center gap-1">
+                <div className="text-right">
+                  <div className="font-display text-sm font-extrabold text-slate-900 tabular-nums">
+                    {person.points}
+                  </div>
+                  <div className="text-[10px] font-medium text-slate-400">pts</div>
+                </div>
+                <ChevronRight className="h-3.5 w-3.5 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-blue-500" />
               </div>
-              <div className="text-[10px] font-medium text-slate-400">
-                reports
-              </div>
-            </div>
+            </button>
           </li>
         ))}
       </ul>
@@ -130,7 +137,7 @@ export const QuickTrackerCard = forwardRef<HTMLInputElement, QuickTrackerCardPro
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-slate-300">
             Enter your <code className="font-mono text-blue-200">CR-XXXX-XXXX</code> code
-            to see live crew status and public updates.
+            to view live delivery-style repair status.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-3.5 flex gap-2">

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Flame,
+  HandHeart,
   LayoutGrid,
   Lightbulb,
   Route,
@@ -24,6 +25,8 @@ interface RepairFeedProps {
   highlightedIssueId: string | null;
   onUpvote: (id: string) => void;
   onSelectIssue: (issue: RepairIssue) => void;
+  onShareIssue: (issue: RepairIssue) => void;
+  onJoinVolunteer: (id: string) => void;
   onResetFilters: () => void;
   tabCounts: Record<FilterTab, number>;
 }
@@ -38,6 +41,7 @@ const FILTER_TABS: Array<{
   { id: 'lighting', label: 'Lighting', icon: Lightbulb },
   { id: 'parks', label: 'Parks', icon: Trees },
   { id: 'urgent', label: 'Urgent', icon: Flame },
+  { id: 'community', label: 'Community Fix', icon: HandHeart },
 ];
 
 export function RepairFeed({
@@ -51,23 +55,26 @@ export function RepairFeed({
   highlightedIssueId,
   onUpvote,
   onSelectIssue,
+  onShareIssue,
+  onJoinVolunteer,
   onResetFilters,
   tabCounts,
 }: RepairFeedProps) {
   return (
     <div className="space-y-4">
       {/* Feed toolbar header */}
-      <div className="flex flex-col gap-3 rounded-3xl border border-slate-200/85 bg-white/85 p-3 shadow-sm backdrop-blur-md sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/85 bg-white/85 p-2.5 shadow-sm backdrop-blur-md xl:flex-row xl:items-center xl:justify-between">
         {/* Filter tabs with Framer Motion layoutId sliding pill indicator */}
         <div
           role="tablist"
           aria-label="Filter repair requests"
-          className="no-scrollbar flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0"
+          className="no-scrollbar flex items-center gap-1 overflow-x-auto pb-0.5 xl:pb-0"
         >
           {FILTER_TABS.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             const isUrgentTab = tab.id === 'urgent';
+            const isCommunityTab = tab.id === 'community';
 
             return (
               <button
@@ -76,36 +83,40 @@ export function RepairFeed({
                 type="button"
                 aria-selected={isActive}
                 onClick={() => onTabChange(tab.id)}
-                className={`relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-semibold transition-colors sm:text-[13px] ${
+                className={`relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
                   isActive
-                    ? isUrgentTab
-                      ? 'text-white'
-                      : 'text-white'
+                    ? 'text-white'
                     : isUrgentTab
                       ? 'text-rose-600 hover:bg-rose-50'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                      : isCommunityTab
+                        ? 'text-teal-700 hover:bg-teal-50'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
                 {isActive && (
                   <motion.span
                     layoutId="activeFilterPill"
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className={`absolute inset-0 rounded-2xl shadow-sm ${
+                    className={`absolute inset-0 rounded-xl shadow-sm ${
                       isUrgentTab
                         ? 'bg-gradient-to-r from-rose-500 to-orange-500 shadow-rose-500/25'
-                        : 'bg-slate-900 shadow-slate-900/15'
+                        : isCommunityTab
+                          ? 'bg-gradient-to-r from-teal-600 to-emerald-500 shadow-teal-500/25'
+                          : 'bg-slate-900 shadow-slate-900/15'
                     }`}
                   />
                 )}
                 <Icon className="relative z-10 h-3.5 w-3.5" />
-                <span className="relative z-10">{tab.label}</span>
+                <span className="relative z-10 whitespace-nowrap">{tab.label}</span>
                 <span
-                  className={`relative z-10 ml-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                  className={`relative z-10 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                     isActive
                       ? 'bg-white/20 text-white'
                       : isUrgentTab
                         ? 'bg-rose-100 text-rose-700'
-                        : 'bg-slate-100 text-slate-500'
+                        : isCommunityTab
+                          ? 'bg-teal-100 text-teal-800'
+                          : 'bg-slate-100 text-slate-500'
                   }`}
                 >
                   {tabCounts[tab.id]}
@@ -116,7 +127,7 @@ export function RepairFeed({
         </div>
 
         {/* Sort selector */}
-        <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
+        <div className="flex shrink-0 items-center gap-2 self-end xl:self-auto">
           <div className="relative inline-flex items-center">
             <SlidersHorizontal className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-slate-400" />
             <select
@@ -144,7 +155,7 @@ export function RepairFeed({
         </div>
       </div>
 
-      {/* Sub-bar: quick status chips */}
+      {/* Quick status chips */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <div className="flex flex-wrap items-center gap-1.5">
           {(['ALL', 'Pending', 'In Progress', 'Fixed'] as const).map((status) => {
@@ -185,10 +196,7 @@ export function RepairFeed({
 
       {/* Cards Grid */}
       {issues.length > 0 ? (
-        <motion.div
-          layout
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
-        >
+        <motion.div layout className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <AnimatePresence mode="popLayout">
             {issues.map((issue, idx) => (
               <IssueCard
@@ -198,6 +206,8 @@ export function RepairFeed({
                 isHighlighted={highlightedIssueId === issue.id}
                 onUpvote={onUpvote}
                 onSelect={onSelectIssue}
+                onShare={onShareIssue}
+                onJoinVolunteer={onJoinVolunteer}
               />
             ))}
           </AnimatePresence>
@@ -206,7 +216,7 @@ export function RepairFeed({
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-white/75 px-6 py-16 text-center"
+          className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white/75 px-6 py-16 text-center"
         >
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
             <SearchX className="h-7 w-7" />

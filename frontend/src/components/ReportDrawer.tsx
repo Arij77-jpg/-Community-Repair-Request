@@ -1,17 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  AlertCircle,
+  ArrowBigUp,
   Camera,
   Check,
   CheckCircle2,
   Copy,
+  HandHeart,
   ImagePlus,
   MapPin,
   Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
-import type { CategorySlug, NewIssueDraft, Priority } from '../types';
+import type { CategorySlug, NewIssueDraft, Priority, RepairIssue } from '../types';
 import {
   CATEGORIES,
   NEIGHBORHOOD_STREETS,
@@ -22,8 +25,10 @@ import { CategoryIcon } from './CategoryIcon';
 
 interface ReportDrawerProps {
   open: boolean;
+  existingIssues: RepairIssue[];
   onClose: () => void;
   onSubmit: (draft: NewIssueDraft) => Promise<{ trackingCode: string }>;
+  onBoostExisting: (issueId: string) => void;
 }
 
 const INITIAL_DRAFT: NewIssueDraft = {
@@ -37,18 +42,26 @@ const INITIAL_DRAFT: NewIssueDraft = {
   reporterContact: '',
   mapX: 52,
   mapY: 48,
+  isCommunityFix: false,
+  volunteerEventDate: 'Sat, Jan 2 · 10:00 AM',
 };
 
-export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
+export function ReportDrawer({
+  open,
+  existingIssues,
+  onClose,
+  onSubmit,
+  onBoostExisting,
+}: ReportDrawerProps) {
   const [draft, setDraft] = useState<NewIssueDraft>(INITIAL_DRAFT);
   const [isDragging, setIsDragging] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submittedCode, setSubmittedCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [dismissedDupId, setDismissedDupId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Lock body scroll & handle Escape key while drawer is open
   useEffect(() => {
     if (!open) return;
     const prevOverflow = document.body.style.overflow;
@@ -63,6 +76,33 @@ export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
     };
   }, [open, onClose]);
 
+  /** Smart Anti-Duplicate detection matching category, street, or keywords */
+  const possibleDuplicate = useMemo(() => {
+    const loc = draft.location.trim().toLowerCase();
+    const title = draft.title.trim().toLowerCase();
+    const openIssues = existingIssues.filter((i) => i.displayStatus !== 'Fixed');
+
+    const match = openIssues.find((issue) => {
+      if (issue.id === dismissedDupId) return false;
+      const locMatch =
+        loc.length >= 3 &&
+        (issue.location.toLowerCase().includes(loc) ||
+          loc.includes(issue.location.toLowerCase().split(',')[0]));
+      const wordMatch =
+        title.length >= 4 &&
+        title
+          .split(/\s+/)
+          .some((w) => w.length >= 4 && issue.title.toLowerCase().includes(w));
+      const catNearby =
+        issue.categorySlug === draft.categorySlug &&
+        Math.hypot(issue.mapX - draft.mapX, issue.mapY - draft.mapY) < 22 &&
+        (loc.length >= 2 || title.length >= 2);
+      return locMatch || wordMatch || catNearby;
+    });
+
+    return match || null;
+  }, [draft.categorySlug, draft.location, draft.title, draft.mapX, draft.mapY, existingIssues, dismissedDupId]);
+
   const handleCloseAndReset = () => {
     onClose();
     window.setTimeout(() => {
@@ -70,6 +110,7 @@ export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
       setErrors({});
       setDraft(INITIAL_DRAFT);
       setCopied(false);
+      setDismissedDupId(null);
     }, 250);
   };
 
@@ -117,7 +158,8 @@ export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
     const next: Record<string, string> = {};
     if (!draft.title.trim()) next.title = 'Give the problem a short, clear title.';
     if (draft.title.trim().length > 120) next.title = 'Keep the title under 120 characters.';
-    if (!draft.description.trim()) next.description = 'Add a quick detail so the crew knows what to bring.';
+    if (!draft.description.trim())
+      next.description = 'Add a quick detail so the crew knows what to bring.';
     if (!draft.location.trim()) next.location = 'Tell us where the issue is or drop a pin.';
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -149,7 +191,6 @@ export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true">
-          {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -159,7 +200,6 @@ export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
             className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
           />
 
-          {/* Slide-over Drawer */}
           <motion.div
             initial={{ x: '100%', opacity: 0.9 }}
             animate={{ x: 0, opacity: 1 }}
@@ -175,8 +215,8 @@ export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
                 </h2>
                 <p className="text-xs font-medium text-slate-500">
                   {submittedCode
-                    ? 'Save your ticket code to track crew updates anytime.'
-                    : 'No account needed — takes less than a minute.'}
+                    ? 'Save your ticket code to track live crew updates.'
+                    : 'Smart duplicate check keeps the neighborhood queue clean.'}
                 </p>
               </div>
               <button
@@ -211,11 +251,11 @@ export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
                     </motion.div>
 
                     <h3 className="mt-5 font-display text-2xl font-extrabold text-slate-900">
-                      Thank you, neighbor!
+                      +30 Civic Points Earned!
                     </h3>
                     <p className="mt-2 max-w-sm text-sm leading-relaxed text-slate-500">
-                      Your repair report is now live on the neighborhood feed and map so
-                      other residents can upvote it.
+                      Your repair report is live on the feed and map so neighbors can
+                      confirm it with &ldquo;Me Too&rdquo;.
                     </p>
 
                     <div className="mt-6 w-full max-w-sm rounded-2xl border border-slate-200 bg-slate-50 p-4">
@@ -254,6 +294,56 @@ export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
                     onSubmit={handleSubmit}
                     className="space-y-5"
                   >
+                    {/* Smart Anti-Duplicate Alert Banner */}
+                    <AnimatePresence>
+                      {possibleDuplicate && (
+                        <motion.div
+                          initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                          transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+                          className="rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50/70 p-3.5 shadow-sm"
+                        >
+                          <div className="flex items-start gap-2.5">
+                            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                              <AlertCircle className="h-4 w-4" />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-extrabold text-amber-950">
+                                Similar issue reported ~120m away
+                              </p>
+                              <p className="mt-0.5 truncate text-xs font-semibold text-amber-900">
+                                &ldquo;{possibleDuplicate.title}&rdquo;
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-amber-800/80">
+                                Tap &ldquo;Me Too&rdquo; to boost its priority instead of filing a duplicate!
+                              </p>
+                              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onBoostExisting(possibleDuplicate.id);
+                                    handleCloseAndReset();
+                                  }}
+                                  className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-amber-700"
+                                >
+                                  <ArrowBigUp className="h-3.5 w-3.5 fill-white" />
+                                  Me Too · Boost ({possibleDuplicate.upvotes})
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setDismissedDupId(possibleDuplicate.id)}
+                                  className="cursor-pointer rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-100/80"
+                                >
+                                  Mine is different
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
                     {/* 1. Drag-and-drop Photo Upload */}
                     <div>
                       <div className="mb-1.5 flex items-center justify-between">
@@ -292,7 +382,7 @@ export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
                             <button
                               type="button"
                               onClick={() => setDraft((prev) => ({ ...prev, imageUrl: '' }))}
-                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-white/90 px-2.5 py-1 text-xs font-semibold text-rose-600 backdrop-blur-sm transition-colors hover:bg-white"
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-white/90 px-2.5 py-1 text-xs font-semibold text-rose-600 backdrop-blur-sm hover:bg-white"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                               Remove
@@ -308,22 +398,22 @@ export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
                           onDragLeave={() => setIsDragging(false)}
                           onDrop={handleDrop}
                           onClick={() => fileInputRef.current?.click()}
-                          className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-6 text-center transition-all ${
+                          className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-5 text-center transition-all ${
                             isDragging
                               ? 'border-blue-500 bg-blue-50/70'
                               : 'border-slate-200 bg-slate-50/70 hover:border-blue-400 hover:bg-blue-50/40'
                           }`}
                         >
-                          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-blue-600 shadow-xs ring-1 ring-slate-200/80">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-blue-600 shadow-xs ring-1 ring-slate-200/80">
                             <ImagePlus className="h-5 w-5" />
                           </div>
-                          <p className="mt-2.5 text-sm font-semibold text-slate-800">
+                          <p className="mt-2 text-xs font-semibold text-slate-800">
                             Drag & drop a photo, or{' '}
                             <span className="text-blue-600 underline decoration-blue-300 underline-offset-2">
                               browse
                             </span>
                           </p>
-                          <p className="mt-0.5 text-xs text-slate-400">
+                          <p className="mt-0.5 text-[11px] text-slate-400">
                             PNG, JPG or WebP · Max 5 MB
                           </p>
                           <input
@@ -362,7 +452,7 @@ export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
                                   categorySlug: cat.slug as CategorySlug,
                                 }))
                               }
-                              className={`flex cursor-pointer items-center gap-2 rounded-2xl border px-3 py-2.5 text-left text-xs font-semibold transition-all ${
+                              className={`flex cursor-pointer items-center gap-2 rounded-2xl border px-3 py-2 text-left text-xs font-semibold transition-all ${
                                 selected
                                   ? 'border-blue-600 bg-blue-50/80 text-blue-800 ring-2 ring-blue-500/15'
                                   : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
@@ -384,10 +474,10 @@ export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
                       </div>
                     </div>
 
-                    {/* 3. Issue Title & Description */}
-                    <div className="space-y-3.5">
+                    {/* 3. Issue Title & Details */}
+                    <div className="space-y-3">
                       <div>
-                        <div className="mb-1.5 flex items-center justify-between">
+                        <div className="mb-1 flex items-center justify-between">
                           <label
                             htmlFor="issue-title"
                             className="text-xs font-bold tracking-wide text-slate-700 uppercase"
@@ -407,7 +497,7 @@ export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
                             setDraft((prev) => ({ ...prev, title: e.target.value }));
                             if (errors.title) setErrors((prev) => ({ ...prev, title: '' }));
                           }}
-                          placeholder="e.g., Broken swing chain at Jasmin Park"
+                          placeholder="e.g., Pothole near bakery or Park bench cleanup"
                           className={`w-full rounded-xl border bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10 focus:outline-none ${
                             errors.title
                               ? 'border-rose-400 focus:border-rose-500'
@@ -422,20 +512,20 @@ export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
                       <div>
                         <label
                           htmlFor="issue-desc"
-                          className="mb-1.5 block text-xs font-bold tracking-wide text-slate-700 uppercase"
+                          className="mb-1 block text-xs font-bold tracking-wide text-slate-700 uppercase"
                         >
                           Details
                         </label>
                         <textarea
                           id="issue-desc"
-                          rows={3}
+                          rows={2}
                           value={draft.description}
                           onChange={(e) => {
                             setDraft((prev) => ({ ...prev, description: e.target.value }));
                             if (errors.description)
                               setErrors((prev) => ({ ...prev, description: '' }));
                           }}
-                          placeholder="Describe the hazard, size, or how long it's been like this..."
+                          placeholder="Describe the hazard or what tools volunteers should bring..."
                           className={`w-full resize-none rounded-xl border bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10 focus:outline-none ${
                             errors.description
                               ? 'border-rose-400 focus:border-rose-500'
@@ -450,13 +540,13 @@ export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
                       </div>
                     </div>
 
-                    {/* 4. Location Pin Input + Clickable Mini-Map */}
+                    {/* 4. Location Pin Input + Mini-Map */}
                     <div>
                       <label
                         htmlFor="issue-location"
                         className="mb-1.5 block text-xs font-bold tracking-wide text-slate-700 uppercase"
                       >
-                        Location & Map Pin
+                        Location &amp; Map Pin
                       </label>
                       <div className="relative">
                         <MapPin className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-blue-600" />
@@ -480,7 +570,6 @@ export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
                         <p className="mt-1 text-xs font-medium text-rose-600">{errors.location}</p>
                       )}
 
-                      {/* Quick street chips */}
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {NEIGHBORHOOD_STREETS.slice(0, 3).map((st) => (
                           <button
@@ -501,11 +590,10 @@ export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
                         ))}
                       </div>
 
-                      {/* Clickable mini pin picker */}
                       <div
                         onClick={handleMiniMapClick}
                         title="Click anywhere to drop the issue pin"
-                        className="relative mt-2.5 h-28 w-full cursor-crosshair overflow-hidden rounded-2xl border border-slate-200 bg-[#EEF3F8]"
+                        className="relative mt-2.5 h-24 w-full cursor-crosshair overflow-hidden rounded-2xl border border-slate-200 bg-[#EEF3F8]"
                       >
                         <svg viewBox="0 0 400 140" className="h-full w-full" preserveAspectRatio="none">
                           <rect x="20" y="14" width="84" height="44" rx="8" fill="#FFFFFF" />
@@ -527,13 +615,57 @@ export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
                             <MapPin className="h-3.5 w-3.5" />
                           </div>
                         </motion.div>
-                        <span className="pointer-events-none absolute right-2.5 bottom-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-slate-600 shadow-2xs">
-                          Click map to adjust pin
-                        </span>
                       </div>
                     </div>
 
-                    {/* 5. Urgency Level Selector */}
+                    {/* 5. Community Fix Volunteer Event Toggle */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          isCommunityFix: !prev.isCommunityFix,
+                        }))
+                      }
+                      className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border p-3 text-left transition-all ${
+                        draft.isCommunityFix
+                          ? 'border-teal-400 bg-teal-50/80 ring-2 ring-teal-500/15'
+                          : 'border-slate-200 bg-slate-50/60 hover:border-teal-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`flex h-9 w-9 items-center justify-center rounded-xl ${
+                            draft.isCommunityFix
+                              ? 'bg-teal-600 text-white'
+                              : 'bg-white text-teal-600 ring-1 ring-slate-200'
+                          }`}
+                        >
+                          <HandHeart className="h-4.5 w-4.5" />
+                        </span>
+                        <div>
+                          <p className="text-xs font-bold text-slate-900">
+                            Host as a Community Fix event
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            Let neighbors click &ldquo;Join &amp; Help&rdquo; for a weekend cleanup
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={`h-5 w-9 rounded-full p-0.5 transition-colors ${
+                          draft.isCommunityFix ? 'bg-teal-600' : 'bg-slate-300'
+                        }`}
+                      >
+                        <span
+                          className={`block h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${
+                            draft.isCommunityFix ? 'translate-x-4' : 'translate-x-0'
+                          }`}
+                        />
+                      </span>
+                    </button>
+
+                    {/* 6. Urgency Level Selector */}
                     <div>
                       <label className="mb-2 block text-xs font-bold tracking-wide text-slate-700 uppercase">
                         Urgency Level
@@ -570,7 +702,7 @@ export function ReportDrawer({ open, onClose, onSubmit }: ReportDrawerProps) {
                       </div>
                     </div>
 
-                    {/* 6. Optional Reporter Details (aligned with JEE ReportForm) */}
+                    {/* 7. Optional Reporter Details */}
                     <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-100 bg-slate-50/75 p-3.5 sm:grid-cols-2">
                       <div>
                         <label

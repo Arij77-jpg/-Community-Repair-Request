@@ -3,6 +3,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   Bell,
   CheckCircle2,
+  HandHeart,
+  LayoutGrid,
+  Map as MapIcon,
   MapPin,
   Plus,
   Search,
@@ -10,16 +13,20 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import type { NotificationItem } from '../types';
+import type { Contributor, NotificationItem, ViewMode } from '../types';
 
 interface NavbarProps {
   searchQuery: string;
   onSearchChange: (q: string) => void;
   onSearchSubmit: (q: string) => void;
+  viewMode: ViewMode;
+  onViewModeChange: (mode: ViewMode) => void;
   onOpenReport: () => void;
   notifications: NotificationItem[];
   onMarkAllRead: () => void;
   onNotificationClick: (item: NotificationItem) => void;
+  currentUser: Contributor;
+  onOpenProfile: () => void;
   isLiveApi: boolean;
 }
 
@@ -27,10 +34,14 @@ export function Navbar({
   searchQuery,
   onSearchChange,
   onSearchSubmit,
+  viewMode,
+  onViewModeChange,
   onOpenReport,
   notifications,
   onMarkAllRead,
   onNotificationClick,
+  currentUser,
+  onOpenProfile,
   isLiveApi,
 }: NavbarProps) {
   const [notifOpen, setNotifOpen] = useState(false);
@@ -39,7 +50,6 @@ export function Navbar({
 
   const unreadCount = notifications.filter((n) => n.unread).length;
 
-  // Cmd/Ctrl + K quick focus for the search input
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -54,7 +64,6 @@ export function Navbar({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Close notifications popover on outside click
   useEffect(() => {
     const onClickOutside = (e: MouseEvent) => {
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
@@ -72,7 +81,7 @@ export function Navbar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/75 bg-white/75 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2.5 px-4 sm:gap-3 sm:px-6 lg:px-8">
         {/* Minimalist Civic Tech logo */}
         <a
           href="#top"
@@ -93,11 +102,6 @@ export function Navbar({
                     ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
                     : 'bg-blue-50 text-blue-700 ring-1 ring-blue-200/80'
                 }`}
-                title={
-                  isLiveApi
-                    ? 'Connected to WildFly Jakarta EE REST API'
-                    : 'Running with interactive sample data (starts Live mode automatically when WildFly runs)'
-                }
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
@@ -108,51 +112,102 @@ export function Navbar({
               </span>
             </div>
             <p className="-mt-0.5 text-[11px] font-medium text-slate-500">
-              Community Repair Network
+              Civic Repair Hub
             </p>
           </div>
         </a>
 
         {/* Quick Search Bar */}
-        <form onSubmit={handleFormSubmit} className="relative flex-1 max-w-md">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <form onSubmit={handleFormSubmit} className="relative min-w-0 flex-1 max-w-sm lg:max-w-md">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             ref={searchRef}
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search streets, issues, or CR-XXXX code..."
-            className="w-full rounded-xl border border-slate-200/90 bg-slate-100/75 py-2 pr-16 pl-10 text-sm text-slate-900 placeholder:text-slate-400 transition-all focus:border-blue-500/60 focus:bg-white focus:ring-4 focus:ring-blue-500/10 focus:outline-none"
+            placeholder="Search streets or CR-XXXX..."
+            className="w-full rounded-xl border border-slate-200/90 bg-slate-100/75 py-2 pr-14 pl-9 text-sm text-slate-900 placeholder:text-slate-400 transition-all focus:border-blue-500/60 focus:bg-white focus:ring-4 focus:ring-blue-500/10 focus:outline-none"
           />
           {searchQuery ? (
             <button
               type="button"
               onClick={() => onSearchChange('')}
               aria-label="Clear search"
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           ) : (
-            <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 items-center gap-0.5 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-sans text-[10px] font-semibold text-slate-400 shadow-2xs sm:inline-flex">
+            <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 items-center rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-sans text-[10px] font-semibold text-slate-400 sm:inline-flex">
               Ctrl K
             </kbd>
           )}
         </form>
 
+        {/* Animated List View ↔ Map View Toggle */}
+        <div
+          role="group"
+          aria-label="Switch layout view"
+          className="hidden shrink-0 items-center rounded-xl border border-slate-200/90 bg-slate-100/80 p-1 md:flex"
+        >
+          {(
+            [
+              { id: 'list', label: 'List', icon: LayoutGrid },
+              { id: 'map', label: 'Map', icon: MapIcon },
+            ] as const
+          ).map((mode) => {
+            const Icon = mode.icon;
+            const active = viewMode === mode.id;
+            return (
+              <button
+                key={mode.id}
+                type="button"
+                onClick={() => onViewModeChange(mode.id)}
+                className={`relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  active ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="viewModePill"
+                    transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                    className="absolute inset-0 rounded-lg bg-white shadow-xs ring-1 ring-slate-200/70"
+                  />
+                )}
+                <Icon className="relative z-10 h-3.5 w-3.5" />
+                <span className="relative z-10">{mode.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
         {/* Actions cluster */}
-        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+        <div className="flex shrink-0 items-center gap-2">
+          {/* Mobile Map/List icon button */}
+          <button
+            type="button"
+            onClick={() => onViewModeChange(viewMode === 'list' ? 'map' : 'list')}
+            aria-label={viewMode === 'list' ? 'Switch to map view' : 'Switch to list view'}
+            className="flex h-9.5 w-9.5 cursor-pointer items-center justify-center rounded-xl border border-slate-200/90 bg-white text-slate-600 md:hidden"
+          >
+            {viewMode === 'list' ? (
+              <MapIcon className="h-4.5 w-4.5" />
+            ) : (
+              <LayoutGrid className="h-4.5 w-4.5" />
+            )}
+          </button>
+
           {/* Primary CTA */}
           <motion.button
             type="button"
             onClick={onOpenReport}
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.97 }}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-600/25 transition-colors hover:bg-blue-700 focus:ring-4 focus:ring-blue-500/20 focus:outline-none sm:px-4"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-600/25 transition-colors hover:bg-blue-700 focus:ring-4 focus:ring-blue-500/20 focus:outline-none sm:px-4"
           >
             <Plus className="h-4 w-4" strokeWidth={2.5} />
-            <span className="hidden md:inline">Report an Issue</span>
-            <span className="md:hidden">Report</span>
+            <span className="hidden lg:inline">Report an Issue</span>
+            <span className="lg:hidden">Report</span>
           </motion.button>
 
           {/* Notifications bell + popover */}
@@ -212,13 +267,17 @@ export function Navbar({
                           className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
                             item.type === 'fixed'
                               ? 'bg-emerald-100 text-emerald-700'
-                              : item.type === 'progress'
-                                ? 'bg-blue-100 text-blue-700'
-                                : 'bg-amber-100 text-amber-700'
+                              : item.type === 'community'
+                                ? 'bg-teal-100 text-teal-700'
+                                : item.type === 'progress'
+                                  ? 'bg-blue-100 text-blue-700'
+                                  : 'bg-amber-100 text-amber-700'
                           }`}
                         >
                           {item.type === 'fixed' ? (
                             <CheckCircle2 className="h-4 w-4" />
+                          ) : item.type === 'community' ? (
+                            <HandHeart className="h-4 w-4" />
                           ) : item.type === 'progress' ? (
                             <Wrench className="h-4 w-4" />
                           ) : (
@@ -249,18 +308,29 @@ export function Navbar({
             </AnimatePresence>
           </div>
 
-          {/* Resident avatar */}
-          <button
+          {/* Clickable User Profile Pill with earned points & badge */}
+          <motion.button
             type="button"
-            title="Signed in as Resident Neighbor"
-            className="hidden h-9.5 w-9.5 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-slate-200 bg-gradient-to-br from-blue-100 to-emerald-100 p-0.5 transition-transform hover:scale-105 sm:block"
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
+            onClick={onOpenProfile}
+            className="hidden cursor-pointer items-center gap-2 rounded-xl border border-slate-200/90 bg-white py-1 pr-2.5 pl-1 transition-colors hover:border-blue-300 hover:bg-blue-50/40 sm:flex"
           >
             <img
-              src="https://api.dicebear.com/9.x/notionists/svg?seed=Resident&backgroundColor=eff6ff"
-              alt="Resident avatar"
-              className="h-full w-full rounded-[9px] object-cover"
+              src={currentUser.avatarUrl}
+              alt={currentUser.name}
+              className="h-7.5 w-7.5 rounded-lg bg-blue-100 object-cover"
             />
-          </button>
+            <div className="hidden text-left xl:block">
+              <div className="flex items-center gap-1 text-[11px] font-bold leading-none text-slate-900">
+                <Sparkles className="h-2.5 w-2.5 text-amber-500" />
+                <span className="tabular-nums">{currentUser.points} pts</span>
+              </div>
+              <div className="mt-0.5 text-[10px] font-medium leading-none text-emerald-700">
+                {currentUser.badge}
+              </div>
+            </div>
+          </motion.button>
         </div>
       </div>
     </header>

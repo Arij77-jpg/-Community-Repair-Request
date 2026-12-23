@@ -1,35 +1,53 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  AlertTriangle,
   ArrowBigUp,
+  Calendar,
   Check,
   CheckCircle2,
   Clock,
   Copy,
+  HandHeart,
   MapPin,
   MessageSquare,
   Send,
+  Share2,
   ShieldCheck,
+  ThumbsUp,
+  Truck,
   X,
 } from 'lucide-react';
-import type { DisplayStatus, RepairIssue } from '../types';
-import { CATEGORY_MAP, PRIORITY_META, STATUS_META } from '../data/mockData';
+import type { RepairIssue } from '../types';
+import { CATEGORY_MAP, PRIORITY_META } from '../data/mockData';
 import { CategoryIcon, IssuePhoto } from './CategoryIcon';
+import { BeforeAfterSlider } from './BeforeAfterSlider';
 
 interface IssueDetailDrawerProps {
   issue: RepairIssue | null;
   onClose: () => void;
   onUpvote: (id: string) => void;
   onAddComment: (issueId: string, body: string) => void;
+  onVerifyFix: (issueId: string, verdict: 'fixed' | 'broken') => void;
+  onJoinVolunteer: (issueId: string) => void;
+  onShare: (issue: RepairIssue) => void;
 }
 
-const STEPS: DisplayStatus[] = ['Pending', 'In Progress', 'Fixed'];
+const DELIVERY_STEPS = [
+  { step: 1, title: 'Reported', sub: 'Logged in hub' },
+  { step: 2, title: 'Verified', sub: 'Community backed' },
+  { step: 3, title: 'In Progress', sub: 'Crew assigned' },
+  { step: 4, title: 'Repaired', sub: 'Ready to verify' },
+] as const;
 
 export function IssueDetailDrawer({
   issue,
   onClose,
   onUpvote,
   onAddComment,
+  onVerifyFix,
+  onJoinVolunteer,
+  onShare,
 }: IssueDetailDrawerProps) {
   const [commentText, setCommentText] = useState('');
   const [copied, setCopied] = useState(false);
@@ -61,6 +79,16 @@ export function IssueDetailDrawer({
     setCommentText('');
   };
 
+  const currentStage = issue
+    ? issue.trackingStage ??
+      (issue.displayStatus === 'Fixed' ? 4 : issue.displayStatus === 'In Progress' ? 3 : 1)
+    : 1;
+
+  const hasBeforeAfter =
+    issue?.displayStatus === 'Fixed' &&
+    Boolean(issue.beforeImageUrl) &&
+    Boolean(issue.afterImageUrl);
+
   return (
     <AnimatePresence>
       {issue && (
@@ -80,55 +108,93 @@ export function IssueDetailDrawer({
             transition={{ type: 'spring', stiffness: 360, damping: 34 }}
             className="relative z-10 flex h-full w-full max-w-lg flex-col bg-white shadow-2xl shadow-slate-900/20"
           >
-            {/* Header Photo */}
-            <div className="relative h-56 shrink-0 overflow-hidden bg-slate-100">
-              <IssuePhoto
-                src={issue.imageUrl}
-                alt={issue.title}
-                slug={issue.categorySlug}
-                className="h-full w-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-900/75 via-slate-900/15 to-transparent" />
+            {/* Header Visual: Before/After slider for Fixed issues */}
+            <div className="relative h-60 shrink-0 overflow-hidden bg-slate-100">
+              {hasBeforeAfter ? (
+                <BeforeAfterSlider
+                  beforeSrc={issue.beforeImageUrl!}
+                  afterSrc={issue.afterImageUrl!}
+                  alt={issue.title}
+                  slug={issue.categorySlug}
+                  className="h-full w-full"
+                />
+              ) : (
+                <>
+                  <IssuePhoto
+                    src={issue.imageUrl}
+                    alt={issue.title}
+                    slug={issue.categorySlug}
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-900/75 via-slate-900/15 to-transparent" />
+                </>
+              )}
 
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close issue detail"
-                className="absolute top-4 right-4 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-white/90 text-slate-800 shadow-md backdrop-blur-md transition-colors hover:bg-white"
-              >
-                <X className="h-4.5 w-4.5" />
-              </button>
-
-              <div className="absolute inset-x-5 bottom-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-800 backdrop-blur-md">
-                    <span style={{ color: CATEGORY_MAP[issue.categorySlug].color }}>
-                      <CategoryIcon slug={issue.categorySlug} className="h-3.5 w-3.5" />
-                    </span>
-                    {CATEGORY_MAP[issue.categorySlug].shortName}
-                  </span>
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold backdrop-blur-md ${
-                      PRIORITY_META[issue.priority].badgeClass
-                    }`}
-                  >
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        PRIORITY_META[issue.priority].dotClass
-                      }`}
-                    />
-                    {PRIORITY_META[issue.priority].label}
-                  </span>
-                </div>
-                <h2 className="mt-2 font-display text-xl leading-snug font-extrabold text-white">
-                  {issue.title}
-                </h2>
+              {/* Top controls */}
+              <div className="absolute top-4 right-4 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onShare(issue)}
+                  aria-label="Share issue"
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-white/90 text-slate-800 shadow-md backdrop-blur-md hover:bg-white"
+                >
+                  <Share2 className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close issue detail"
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-white/90 text-slate-800 shadow-md backdrop-blur-md hover:bg-white"
+                >
+                  <X className="h-4.5 w-4.5" />
+                </button>
               </div>
+
+              {!hasBeforeAfter && (
+                <div className="absolute inset-x-5 bottom-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-800 backdrop-blur-md">
+                      <span style={{ color: CATEGORY_MAP[issue.categorySlug].color }}>
+                        <CategoryIcon slug={issue.categorySlug} className="h-3.5 w-3.5" />
+                      </span>
+                      {CATEGORY_MAP[issue.categorySlug].shortName}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold backdrop-blur-md ${
+                        PRIORITY_META[issue.priority].badgeClass
+                      }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          PRIORITY_META[issue.priority].dotClass
+                        }`}
+                      />
+                      {PRIORITY_META[issue.priority].label}
+                    </span>
+                  </div>
+                  <h2 className="mt-2 font-display text-xl leading-snug font-extrabold text-white">
+                    {issue.title}
+                  </h2>
+                </div>
+              )}
             </div>
 
             {/* Scrollable Body */}
             <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
-              {/* Location + Tracking Code + Upvote */}
+              {hasBeforeAfter && (
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Repaired · Drag photo above to compare
+                    </span>
+                  </div>
+                  <h2 className="mt-2 font-display text-xl leading-snug font-extrabold text-slate-900">
+                    {issue.title}
+                  </h2>
+                </div>
+              )}
+
+              {/* Location + Tracking Code + Me Too */}
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/85 bg-slate-50/75 p-3.5">
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
@@ -170,64 +236,178 @@ export function IssueDetailDrawer({
                 >
                   <ArrowBigUp className={`h-4 w-4 ${issue.hasUpvoted ? 'fill-white' : ''}`} />
                   <span className="tabular-nums">{issue.upvotes}</span>
-                  <span>{issue.hasUpvoted ? 'Boosted' : 'Boost'}</span>
+                  <span>{issue.hasUpvoted ? 'Confirmed' : 'Me Too'}</span>
                 </motion.button>
               </div>
 
-              {/* Status Progress Stepper */}
-              <div>
-                <h3 className="mb-2.5 text-xs font-bold tracking-wide text-slate-500 uppercase">
-                  Repair Progress
-                </h3>
-                <div className="grid grid-cols-3 gap-2">
-                  {STEPS.map((step, idx) => {
-                    const currentIdx = STATUS_META[issue.displayStatus].stepIndex;
-                    const done = idx <= currentIdx;
+              {/* Delivery-Style 4-Step Repair Tracking Progress Bar */}
+              <div className="rounded-2xl border border-slate-200/85 bg-white p-4 shadow-2xs">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-slate-700 uppercase">
+                    <Truck className="h-3.5 w-3.5 text-blue-600" />
+                    Repair Tracking
+                  </h3>
+                  {issue.eta && (
+                    <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                      {issue.eta}
+                    </span>
+                  )}
+                </div>
+
+                {/* Progress Track */}
+                <div className="relative mb-3 px-2">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${((currentStage - 1) / 3) * 100}%` }}
+                      transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                      className={`h-full rounded-full ${
+                        currentStage === 4
+                          ? 'bg-gradient-to-r from-blue-600 to-emerald-500'
+                          : 'bg-blue-600'
+                      }`}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-4 gap-1.5">
+                  {DELIVERY_STEPS.map((s) => {
+                    const done = s.step <= currentStage;
+                    const isCurrent = s.step === currentStage;
                     return (
-                      <div key={step} className="space-y-1.5">
+                      <div key={s.step} className="text-center">
                         <div
-                          className={`h-2 rounded-full transition-colors ${
+                          className={`mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-extrabold transition-all ${
                             done
-                              ? issue.displayStatus === 'Fixed'
-                                ? 'bg-emerald-500'
-                                : 'bg-blue-600'
-                              : 'bg-slate-200'
+                              ? currentStage === 4
+                                ? 'bg-emerald-500 text-white'
+                                : isCurrent
+                                  ? 'bg-blue-600 text-white ring-4 ring-blue-100'
+                                  : 'bg-blue-600 text-white'
+                              : 'bg-slate-100 text-slate-400'
                           }`}
-                        />
-                        <div className="flex items-center gap-1 text-[11px] font-semibold">
-                          {done && (
-                            <CheckCircle2
-                              className={`h-3 w-3 ${
-                                issue.displayStatus === 'Fixed'
-                                  ? 'text-emerald-600'
-                                  : 'text-blue-600'
-                              }`}
-                            />
+                        >
+                          {done && s.step < currentStage ? (
+                            <Check className="h-3.5 w-3.5" />
+                          ) : (
+                            s.step
                           )}
-                          <span className={done ? 'text-slate-900' : 'text-slate-400'}>
-                            {step}
-                          </span>
                         </div>
+                        <p
+                          className={`text-[10px] font-bold leading-tight ${
+                            done ? 'text-slate-900' : 'text-slate-400'
+                          }`}
+                        >
+                          {s.title}
+                        </p>
+                        <p className="mt-0.5 hidden text-[9px] text-slate-400 sm:block">
+                          {s.sub}
+                        </p>
                       </div>
                     );
                   })}
                 </div>
+
+                {issue.assignedTeam && (
+                  <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px]">
+                    <span className="text-slate-500">Assigned team</span>
+                    <span className="font-bold text-slate-800">{issue.assignedTeam}</span>
+                  </div>
+                )}
               </div>
+
+              {/* Community Verification Prompt for Repaired Issues */}
+              {issue.displayStatus === 'Fixed' && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50/60 p-4"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-display text-sm font-bold text-emerald-950">
+                        Community Verification
+                      </h3>
+                      <p className="mt-0.5 text-xs text-emerald-800/80">
+                        Walked by recently? Confirm the repair to earn <strong>+25 pts</strong>.
+                      </p>
+                    </div>
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => onVerifyFix(issue.id, 'fixed')}
+                      className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-all ${
+                        issue.userVerification === 'fixed'
+                          ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
+                          : 'border-emerald-200 bg-white text-emerald-800 hover:bg-emerald-100/60'
+                      }`}
+                    >
+                      <ThumbsUp className="h-3.5 w-3.5" />
+                      Yes, it&apos;s fixed! ({issue.verifiedFixedCount ?? 0})
+                    </motion.button>
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => onVerifyFix(issue.id, 'broken')}
+                      className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-all ${
+                        issue.userVerification === 'broken'
+                          ? 'border-rose-600 bg-rose-600 text-white shadow-sm'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-rose-300 hover:text-rose-700'
+                      }`}
+                    >
+                      <AlertTriangle className="h-3.5 w-3.5" />
+                      Still broken ({issue.stillBrokenCount ?? 0})
+                    </motion.button>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* Community Fix Volunteer Event Card */}
+              {issue.isCommunityFix && (
+                <div className="rounded-2xl border border-teal-200 bg-teal-50/75 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-teal-800">
+                        <Calendar className="h-3.5 w-3.5" />
+                        {issue.volunteerEventDate}
+                      </span>
+                      <p className="mt-0.5 text-xs font-semibold text-teal-700">
+                        {issue.volunteersJoined}/{issue.volunteersGoal} neighbors signed up
+                      </p>
+                    </div>
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => onJoinVolunteer(issue.id)}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors ${
+                        issue.hasJoinedVolunteer
+                          ? 'bg-emerald-600'
+                          : 'bg-teal-600 hover:bg-teal-700'
+                      }`}
+                    >
+                      <HandHeart className="h-4 w-4" />
+                      {issue.hasJoinedVolunteer ? 'Joined!' : 'Join & Help'}
+                    </motion.button>
+                  </div>
+                </div>
+              )}
 
               {/* Description */}
               <div>
                 <h3 className="mb-1.5 text-xs font-bold tracking-wide text-slate-500 uppercase">
                   Description
                 </h3>
-                <p className="text-sm leading-relaxed text-slate-700">
-                  {issue.description}
-                </p>
+                <p className="text-sm leading-relaxed text-slate-700">{issue.description}</p>
               </div>
 
               {/* Activity Timeline */}
               <div>
                 <h3 className="mb-2.5 text-xs font-bold tracking-wide text-slate-500 uppercase">
-                  Status Timeline
+                  Activity Log
                 </h3>
                 <ol className="space-y-3 border-l-2 border-slate-100 pl-4">
                   {issue.history.map((entry, idx) => (
@@ -256,12 +436,10 @@ export function IssueDetailDrawer({
 
               {/* Neighbor & Crew Comments */}
               <div>
-                <div className="mb-2.5 flex items-center justify-between">
-                  <h3 className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-slate-500 uppercase">
-                    <MessageSquare className="h-3.5 w-3.5" />
-                    Community Updates ({issue.comments.length})
-                  </h3>
-                </div>
+                <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold tracking-wide text-slate-500 uppercase">
+                  <MessageSquare className="h-3.5 w-3.5" />
+                  Community Updates ({issue.comments.length})
+                </h3>
 
                 <div className="space-y-2.5">
                   {issue.comments.length === 0 ? (
