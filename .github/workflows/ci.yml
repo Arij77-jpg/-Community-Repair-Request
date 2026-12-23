@@ -7,8 +7,8 @@ on:
     branches: [main]
 
 jobs:
-  backend:
-    name: Backend (Maven + 91 tests)
+  build:
+    name: Build and test (Maven)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,28 +21,5 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Run Maven tests
-        run: mvn -B test
-
-  frontend:
-    name: Frontend (React + TypeScript + Vite)
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Type-check and build
-        run: npm run build
+      - name: Build the WAR and run the tests
+        run: mvn -B clean package
